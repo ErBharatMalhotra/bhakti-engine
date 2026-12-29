@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 export function loadEnv(root){const f=path.join(root,'.env');if(!fs.existsSync(f))return;for(const line of fs.readFileSync(f,'utf8').split(/\r?\n/)){const m=line.match(/^([A-Z_][A-Z0-9_]*)=(.*)$/);if(m&&!process.env[m[1]])process.env[m[1]]=m[2].trim().replace(/^(['"])(.*)\1$/,'$2')}}
-export function modelList(s){return [...new Set((s||'gemini-2.5-flash-lite,gemini-2.5-flash').split(',').map(x=>x.trim()).filter(x=>/^gemini-[a-z0-9.-]+$/.test(x)&&!x.includes('latest')&&!x.includes('preview')))]}
+export function modelList(s){return [...new Set((s||'gemini-3.5-flash-lite,gemini-3.1-flash-lite').split(',').map(x=>x.trim()).filter(x=>/^gemini-[a-z0-9.-]+$/.test(x)&&!x.includes('latest')&&!x.includes('preview')))]}
 export class Gemini {
  constructor({key=process.env.GEMINI_API_KEY,models=modelList(process.env.GEMINI_MODELS),max=Number(process.env.MAX_API_ATTEMPTS||50),fetcher=fetch}={}){this.key=key;this.models=models;this.max=Math.min(200,Math.max(0,max||0));this.fetcher=fetcher;this.attempts=0;this.blocked=new Map();this.usage={};this.last=0}
  async json(system,data){if(!this.key)throw Error('Gemini key missing');for(const model of this.models){if(this.attempts>=this.max)break;if((this.blocked.get(model)||0)>Date.now())continue;
