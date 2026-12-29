@@ -16,6 +16,10 @@ const cats={Daily:'दैनिक भक्ति',Bhakti:'भक्ति',Gra
 const icons={Daily:'☀',Bhakti:'ॐ',Granth:'▤',Pooja:'♨',Vrat:'✺',Mantra:'✧',Mandir:'♜'};
 const articles=readArticles(content).filter(a=>a.status==='published'&&/^[a-z0-9-]+$/.test(a.slug)&&cats[a.category]&&Array.isArray(a.paragraphs)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
 const books=read('books.json',[]).filter(b=>b.rightsStatus==='verified'&&b.license&&/^https:\/\//.test(b.sourceUrl||'')&&Array.isArray(b.rightsEvidence)&&b.rightsEvidence.length&&/^[a-z0-9-]+$/.test(b.slug||'')&&/^[a-z0-9-]+\.txt$/.test(b.textFile||''));
+if(new Set(books.map(b=>b.slug)).size!==books.length)throw Error('Duplicate library slug');
+for(const book of books){
+  if(!loadChapters(book,content).length)throw Error('No readable chapters for '+book.slug);
+}
 const events=read('events.json',[]).filter(e=>e.verified===true&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)&&/^https:\/\//.test(e.sourceUrl||''));
 const videos=read('videos.json',[]).filter(v=>/^[\w-]{11}$/.test(v.id));
 const date=new Intl.DateTimeFormat('hi-IN',{dateStyle:'full',timeZone:'Asia/Kolkata'}).format(new Date());
