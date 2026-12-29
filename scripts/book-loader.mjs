@@ -58,7 +58,11 @@ export function loadChapters(book, dir) {
       const g=groups.get(group);
       g.parts.push(m[3].trim());g.sourcePages.push({page,revision:m[2]});
     }
-    return [...groups.values()].map(g=>({title:g.title,text:g.parts.join('\n\n'),sourcePages:g.sourcePages}));
+    return [...groups.entries()].map(([group,g])=>{
+      const chapterId=book.pageGroupIds?.[group];
+      if(book.pageGroupIds&&(!Number.isSafeInteger(chapterId)||chapterId<1))throw Error('Missing permanent page group ID: '+book.slug+' / '+group);
+      return {title:g.title,text:g.parts.join('\n\n'),sourcePages:g.sourcePages,chapterId};
+    });
   }
   if (book.format === 'numbered-sections') {
     raw = raw.split(/\*\*\* END OF (?:THE|THIS) PROJECT GUTENBERG/i)[0];

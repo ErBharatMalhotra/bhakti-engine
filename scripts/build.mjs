@@ -19,6 +19,11 @@ const books=read('books.json',[]).filter(b=>b.rightsStatus==='verified'&&b.licen
 if(new Set(books.map(b=>b.slug)).size!==books.length)throw Error('Duplicate library slug');
 for(const book of books){
   if(!loadChapters(book,content).length)throw Error('No readable chapters for '+book.slug);
+  if(book.format==='page-groups'){
+    if(!book.pageGroupIds)throw Error('Missing permanent page group mapping: '+book.slug);
+    const ids=Object.values(book.pageGroupIds);
+    if(new Set(ids).size!==ids.length)throw Error('Duplicate permanent chapter IDs: '+book.slug);
+  }
 }
 const events=read('events.json',[]).filter(e=>e.verified===true&&/^\d{4}-\d{2}-\d{2}$/.test(e.date)&&/^https:\/\//.test(e.sourceUrl||''));
 const videos=read('videos.json',[]).filter(v=>/^[\w-]{11}$/.test(v.id));
@@ -62,7 +67,7 @@ const padBooks=books.filter(b=>b.format==='page-groups'||b.format==='verse-group
 put('assets/search/pad-manifests.json',JSON.stringify(padBooks.map(b=>b.slug)));
 for(const b of padBooks){
   put('assets/search/pads-'+b.slug+'.json',JSON.stringify(loadChapters(b,content).map((c,i)=>({
-    title:b.title+' · '+c.title,text:c.text,url:'/library/'+b.slug+'/chapter-'+(i+1)+'/'
+    title:b.title+' · '+c.title,text:c.text,url:'/library/'+b.slug+'/chapter-'+(c.chapterId??i+1)+'/'
   }))));
 }
 put('assets/search/verse-manifests.json',JSON.stringify(verseBooks.map(b=>b.slug)));

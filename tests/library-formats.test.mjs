@@ -67,3 +67,13 @@ test('numbered poems keep stable order and only link known source revisions',()=
   assert.deepEqual(chapters[1].sourcePages,[]);
  } finally {fs.rmSync(dir,{recursive:true,force:true})}
 });
+
+test('page group IDs survive insertion of earlier scanned pages',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bhakti-groups-'));
+ try {
+  fs.writeFileSync(path.join(dir,'pages.txt'),'@@PAGE 1 11\nFirst\n@@PAGE 11 12\nInserted\n@@PAGE 21 13\nLast\n');
+  const book={format:'page-groups',textFile:'pages.txt',slug:'test',pageGroupIds:{0:1,1:3,2:2}};
+  assert.deepEqual(loadChapters(book,dir).map(c=>c.chapterId),[1,3,2]);
+  assert.throws(()=>loadChapters({...book,pageGroupIds:{0:1,2:2}},dir),/Missing permanent/);
+ } finally {fs.rmSync(dir,{recursive:true,force:true})}
+});

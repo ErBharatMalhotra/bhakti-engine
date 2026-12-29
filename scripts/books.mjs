@@ -18,17 +18,18 @@ export function renderBooks(books, content, {put, page, heading, esc}) {
         : readFileSync(join(content, b.textFile));
       put('downloads/' + b.textFile, sourceText);
     }
-    const links = chapters.map((c, i) => '<li><a href="' + u + 'chapter-' + (i+1) + '/">' + esc(c.title) + '</a></li>').join('');
+    const chapterId=i=>chapters[i].chapterId??i+1;
+    const links = chapters.map((c, i) => '<li><a href="' + u + 'chapter-' + chapterId(i) + '/">' + esc(c.title) + '</a></li>').join('');
     put('library/' + b.slug + '/index.html', page(b.title, b.author, u, heading(b.title, b.author) + '<div class="reader">' + credit + download + notice + '<h2>अध्याय और पाठ</h2><ol>' + links + '</ol></div>'));
     chapters.forEach((c, i) => {
-      const cu = u + 'chapter-' + (i+1) + '/';
+      const cu = u + 'chapter-' + chapterId(i) + '/';
       const verses=b.verseAnchors?versePassages(c.text):[];
       const text = b.verseAnchors ? verses.map(v=>v.id?'<span id="verse-'+v.id+'">'+esc(v.text)+'</span>':esc(v.text)).join('') : b.mantraIndex ? mantraBlocks(c.text).map(v => v.id ? '<span id="mantra-' + v.id + '">' + esc(v.text) + '</span>' : esc(v.text)).join('\n\n') : esc(c.text);
       const verseNav=verses.some(v=>v.id)?'<details><summary>श्लोक चुनें</summary><p>'+verses.filter(v=>v.id).map(v=>'<a href="#verse-'+v.id+'">'+v.id+'</a>').join(' · ')+'</p></details>':'';
       const wiki=b.sourceWiki==='sa'?'sa':'hi';
       const pageSources=c.sourcePages?.length ? '<details><summary>मूल पाठ के स्रोत पृष्ठ</summary><ul>'+c.sourcePages.map(s=>'<li><a href="https://'+wiki+'.wikisource.org/w/index.php?oldid='+esc(s.revision)+'">स्रोत पृष्ठ '+esc(s.page)+'</a></li>').join('')+'</ul></details>' : '';
-      const body = '<article class="reader"><a href="' + u + '">← पुस्तक सूची</a><h1>' + esc(c.title) + '</h1><p class="readingmeta">' + esc(b.title) + '</p>' + verseNav + '<div class="booktext">' + text + '</div>' + credit + pageSources + notice + '<p>' + (i ? '<a href="' + u + 'chapter-' + i + '/">← पिछला अध्याय</a> ' : '') + (i+1 < chapters.length ? '<a href="' + u + 'chapter-' + (i+2) + '/">अगला अध्याय →</a>' : '') + '</p></article>';
-      put('library/' + b.slug + '/chapter-' + (i+1) + '/index.html', page(b.title + ' — ' + c.title, b.author, cu, body));
+      const body = '<article class="reader"><a href="' + u + '">← पुस्तक सूची</a><h1>' + esc(c.title) + '</h1><p class="readingmeta">' + esc(b.title) + '</p>' + verseNav + '<div class="booktext">' + text + '</div>' + credit + pageSources + notice + '<p>' + (i ? '<a href="' + u + 'chapter-' + chapterId(i-1) + '/">← पिछला अध्याय</a> ' : '') + (i+1 < chapters.length ? '<a href="' + u + 'chapter-' + chapterId(i+1) + '/">अगला अध्याय →</a>' : '') + '</p></article>';
+      put('library/' + b.slug + '/chapter-' + chapterId(i) + '/index.html', page(b.title + ' — ' + c.title, b.author, cu, body));
     });
   }
 }
