@@ -30,6 +30,11 @@ export function versePassages(text, triple=false, bare=false) {
 export function loadChapters(book, dir) {
   if (!/^[a-z0-9-]+\.txt$/.test(book.textFile || '')) return [];
   let raw = fs.readFileSync(path.join(dir, book.textFile), 'utf8').replace(/\r/g, '');
+  if (book.format === 'facsimile') {
+    return [...raw.matchAll(/^@@SCAN (\d+)$/gm)].map(m=>({
+      title:'स्कैन पृष्ठ '+Number(m[1]),chapterId:Number(m[1]),scanPage:Number(m[1]),text:'स्कैन पृष्ठ '+Number(m[1])
+    }));
+  }
   if (book.format === 'numbered-poems') {
     return [...raw.matchAll(/^@@POEM (\d+) (\d+) (\d+) ([^\n]+)\n([\s\S]*?)(?=^@@POEM |$(?![\s\S]))/gm)].map(m=>({
       title:'पद '+m[1]+' · '+m[4], text:m[5].trim(),

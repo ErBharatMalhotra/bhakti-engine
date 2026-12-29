@@ -1,6 +1,6 @@
 import {loadChapters, mantraBlocks, versePassages} from './book-loader.mjs';
 
-export function renderBooks(books, content, {put, page, heading, esc}) {
+export function renderBooks(books, content, {put, page, heading, esc, out}) {
   for (const b of books) {
     const u = '/library/' + b.slug + '/';
     const chapters = loadChapters(b, content);
@@ -8,6 +8,20 @@ export function renderBooks(books, content, {put, page, heading, esc}) {
     const gutenberg = /^https:\/\/(www\.)?gutenberg\.org\//.test(b.sourceUrl || '');
     const notice = gutenberg ? '<p>Project Gutenberg edition · <a href="https://www.gutenberg.org/policy/license.html">License</a>. भारत सहित अपने देश में लागू अधिकारों की जाँच करें।</p>' : '';
     const credit = '<p>लेखक / अनुवादक · ' + esc(b.author) + '</p><p>' + esc(b.license) + '</p><p><a href="' + esc(/^https:\/\//.test(b.sourceUrl) ? b.sourceUrl : '#') + '">मूल स्रोत और संस्करण</a>'+( /^https:\/\//.test(b.textSourceUrl||'') ? ' · <a href="'+esc(b.textSourceUrl)+'">पाठ संदर्भ</a>' : '')+'</p>';
+    if (b.format === 'facsimile') {
+      if (!/^[a-z0-9-]+$/.test(b.scanDirectory||'')) throw Error('Invalid scan directory');
+      const scanRoot=pathModule.join(content,'scans',b.scanDirectory);
+      fsModule.cpSync(scanRoot,pathModule.join(out,'scans',b.scanDirectory),{recursive:true});
+      const links=chapters.map(c=>'<li><a href="'+u+'chapter-'+c.chapterId+'/">'+esc(c.title)+'</a></li>').join('');
+      put('library/'+b.slug+'/index.html',page(b.title,b.author,u,heading(b.title,b.author)+'<div class="reader">'+credit+'<p>यह मूल संस्करण का स्कैन है। पृष्ठ चित्र रूप में उपलब्ध हैं।</p><h2>पृष्ठ सूची</h2><ol>'+links+'</ol></div>'));
+      chapters.forEach((c,i)=>{
+        const cu=u+'chapter-'+c.chapterId+'/';
+        const image='/scans/'+b.scanDirectory+'/'+c.scanPage+'.webp';
+        const body='<article class="reader"><a href="'+u+'">← पुस्तक सूची</a><h1>'+esc(b.title)+' · '+esc(c.title)+'</h1><p><a href="'+image+'">पूरा चित्र खोलें</a></p><img src="'+image+'" alt="'+esc(c.title)+'" style="display:block;width:100%;height:auto" loading="eager"><p>'+(i?'<a href="'+u+'chapter-'+chapters[i-1].chapterId+'/">← पिछला पृष्ठ</a> · ':'')+(i+1<chapters.length?'<a href="'+u+'chapter-'+chapters[i+1].chapterId+'/">अगला पृष्ठ →</a>':'')+'</p>'+credit+'</article>';
+        put('library/'+b.slug+'/chapter-'+c.chapterId+'/index.html',page(b.title+' — '+c.title,b.author,cu,body));
+      });
+      continue;
+    }
     const download = b.textFile ? '<p><a download href="/downloads/' + esc(b.textFile) + '">मूल पाठ डाउनलोड</a></p>' : '';
     // Downloads are copied as files by the build so that HTML escaping cannot alter the text.
     if (b.textFile) {
