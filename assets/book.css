@@ -1,0 +1,2 @@
+.booktext{white-space:pre-wrap;line-height:1.9;font-family:Georgia,serif;font-size:18px;color:#3e3032}
+.bookcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.bookcard{display:flex;align-items:center;gap:15px;padding:18px;border:1px solid #e5cda9;background:#fffaf0;border-radius:14px;color:#562342}.bookcard span{font-size:32px;color:#a65c31}.bookcard small{display:block;color:#765c4e}@media(max-width:550px){.bookcards{grid-template-columns:1fr}}
