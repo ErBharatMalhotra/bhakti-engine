@@ -58,7 +58,7 @@ export function loadChapters(book, dir) {
     return [...raw.matchAll(/^@@PAGE (\d+) (\d+)\n([\s\S]*?)(?=^@@PAGE |$(?![\s\S]))/gm)].map(m=>({
       title:book.chapterTitlesById?.[m[1]] || book.chapterTitles?.[Number(m[1])-1] || 'अध्याय '+m[1],
       chapterId:book.stableChapterIds?Number(m[1]):undefined,
-      text:m[3].trim(),sourcePages:[{page:book.sourcePageLabelsById?.[m[1]]||Number(m[1]),revision:m[2]}]
+      text:m[3].trim(),sourcePages:[{page:book.sourcePageLabelsById?.[m[1]]||Number(m[1]),revision:m[2],url:book.sourceUrlsById?.[m[1]]}]
     }));
   }
   if (book.format === 'page-groups') {

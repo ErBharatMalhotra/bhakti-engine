@@ -7,7 +7,7 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
     if (!chapters.length) continue;
     const gutenberg = /^https:\/\/(www\.)?gutenberg\.org\//.test(b.sourceUrl || '');
     const notice = gutenberg ? '<p>Project Gutenberg edition · <a href="https://www.gutenberg.org/policy/license.html">License</a>. भारत सहित अपने देश में लागू अधिकारों की जाँच करें।</p>' : '';
-    const credit = '<p>लेखक / अनुवादक · ' + esc(b.author) + '</p><p>' + esc(b.license) + '</p><p><a href="' + esc(/^https:\/\//.test(b.sourceUrl) ? b.sourceUrl : '#') + '">मूल स्रोत और संस्करण</a>'+( /^https:\/\//.test(b.textSourceUrl||'') ? ' · <a href="'+esc(b.textSourceUrl)+'">पाठ संदर्भ</a>' : '')+'</p>';
+    const credit = '<p>लेखक / अनुवादक · ' + esc(b.author) + '</p><p>' + esc(b.license) + '</p><p><a href="' + esc(/^https:\/\//.test(b.sourceUrl) ? b.sourceUrl : '#') + '">मूल स्रोत और संस्करण</a>'+( /^https:\/\//.test(b.textSourceUrl||'') ? ' · <a href="'+esc(b.textSourceUrl)+'">पाठ संदर्भ</a>' : '')+(/^https:\/\/creativecommons\.org\//.test(b.licenseUrl||'')?' · <a href="'+esc(b.licenseUrl)+'">लाइसेंस</a>':'')+'</p>';
     if (b.format === 'facsimile') {
       if (!/^[a-z0-9-]+$/.test(b.scanDirectory||'')) throw Error('Invalid scan directory');
       const scanRoot=pathModule.join(content,'scans',b.scanDirectory);
@@ -60,7 +60,10 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
       const text = b.verseAnchors ? verses.map(v=>v.id?'<span id="verse-'+v.id+'">'+esc(v.text)+'</span>':esc(v.text)).join('') : b.mantraIndex ? mantraBlocks(c.text).map(v => v.id ? '<span id="mantra-' + v.id + '">' + esc(v.text) + '</span>' : esc(v.text)).join('\n\n') : esc(c.text);
       const verseNav=verses.some(v=>v.id)?'<details><summary>श्लोक चुनें</summary><p>'+verses.filter(v=>v.id).map(v=>'<a href="#verse-'+v.id+'">'+v.id+'</a>').join(' · ')+'</p></details>':'';
       const wiki=b.sourceWiki==='sa'?'sa':'hi';
-      const pageSources=c.sourcePages?.length ? '<details><summary>मूल पाठ के स्रोत पृष्ठ</summary><ul>'+c.sourcePages.map(s=>'<li><a href="https://'+wiki+'.wikisource.org/w/index.php?oldid='+esc(s.revision)+'">स्रोत पृष्ठ '+esc(s.page)+'</a></li>').join('')+'</ul></details>' : '';
+      const pageSources=c.sourcePages?.length ? '<details><summary>मूल पाठ के स्रोत पृष्ठ</summary><ul>'+c.sourcePages.map(s=>{
+        const href=/^https:\/\/sa\.wikisource\.org\/wiki\//.test(s.url||'')?s.url:'https://'+wiki+'.wikisource.org/w/index.php?oldid='+esc(s.revision);
+        return '<li><a href="'+esc(href)+'">स्रोत पृष्ठ '+esc(s.page)+'</a></li>';
+      }).join('')+'</ul></details>' : '';
       const body = '<article class="reader"><a href="' + u + '">← पुस्तक सूची</a><h1>' + esc(c.title) + '</h1><p class="readingmeta">' + esc(b.title) + '</p>' + verseNav + '<div class="booktext">' + text + '</div>' + credit + pageSources + notice + '<p>' + (i ? '<a href="' + u + 'chapter-' + chapterId(i-1) + '/">← पिछला अध्याय</a> ' : '') + (i+1 < chapters.length ? '<a href="' + u + 'chapter-' + chapterId(i+1) + '/">अगला अध्याय →</a>' : '') + '</p></article>';
       put('library/' + b.slug + '/chapter-' + chapterId(i) + '/index.html', page(b.title + ' — ' + c.title, b.author, cu, body));
     });
