@@ -82,3 +82,14 @@ test('mixed Ramayana verse markers receive unique positional anchors',()=>{
  const verses=versePassages('First ।। २.१००.१ ।। Second ॥१-२९-२५॥ Third ॥१-२९-२५॥',true);
  assert.deepEqual(verses.filter(v=>v.id).map(v=>v.id),[1,2,3]);
 });
+
+test('bare Sanskrit markers and explicit chapter IDs are supported',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bhakti-stable-'));
+ try {
+  fs.writeFileSync(path.join(dir,'source.txt'),'@@PAGE 3 44\nFirst १\nSecond २ ।\nThird ३।\n');
+  const [c]=loadChapters({format:'source-chapters',textFile:'source.txt',stableChapterIds:true,chapterTitlesById:{3:'Third'}},dir);
+  assert.equal(c.chapterId,3);
+  assert.equal(c.title,'Third');
+  assert.ok(versePassages(c.text,true,true).filter(v=>v.id).length>=2);
+ } finally {fs.rmSync(dir,{recursive:true,force:true})}
+});

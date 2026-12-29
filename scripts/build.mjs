@@ -2,6 +2,7 @@ import {createHybrid,articleUrl} from './hybrid.mjs';
 import {readArticles} from './content-store.mjs';
 import {loadEnv} from './gemini.mjs';
 import {renderBooks} from './books.mjs';
+import {makeBloom} from './search-bloom.mjs';
 import {mantraBlocks, loadChapters, versePassages} from './book-loader.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,7 +19,12 @@ const articles=readArticles(content).filter(a=>a.status==='published'&&/^[a-z0-9
 const books=read('books.json',[]).filter(b=>b.rightsStatus==='verified'&&b.license&&/^https:\/\//.test(b.sourceUrl||'')&&Array.isArray(b.rightsEvidence)&&b.rightsEvidence.length&&/^[a-z0-9-]+$/.test(b.slug||'')&&/^[a-z0-9-]+\.txt$/.test(b.textFile||''));
 if(new Set(books.map(b=>b.slug)).size!==books.length)throw Error('Duplicate library slug');
 for(const book of books){
-  if(!loadChapters(book,content).length)throw Error('No readable chapters for '+book.slug);
+  const chapters=loadChapters(book,content);
+  if(!chapters.length)throw Error('No readable chapters for '+book.slug);
+  if(book.stableChapterIds){
+    const ids=chapters.map(c=>c.chapterId);
+    if(ids.some(id=>!Number.isSafeInteger(id)||id<1)||new Set(ids).size!==ids.length)throw Error('Invalid permanent chapter IDs: '+book.slug);
+  }
   if(book.format==='page-groups'){
     if(!book.pageGroupIds)throw Error('Missing permanent page group mapping: '+book.slug);
     const ids=Object.values(book.pageGroupIds);
@@ -61,7 +67,15 @@ const mantraEntries=books.filter(b=>b.mantraIndex).flatMap(b=>{
 });
 const stotraEntries=books.filter(b=>b.kind==='स्तोत्र').map(b=>({title:b.title,url:'/library/'+b.slug+'/chapter-1/'}));
 const padEntries=books.filter(b=>b.kind==='भक्ति पद'||b.language==='hi').map(b=>({title:b.title,url:'/library/'+b.slug+'/'}));
-const verseIndex=books.filter(b=>b.verseAnchors).map(b=>'<h3><a href="/library/'+b.slug+'/">'+esc(b.title)+'</a></h3>'+loadChapters(b,content).map((c,i)=>'<details><summary>'+esc(c.title)+'</summary><p>'+versePassages(c.text,b.verseTriplets).filter(v=>v.id).map(v=>'<a href="/library/'+b.slug+'/chapter-'+(i+1)+'/#verse-'+v.id+'">'+v.id+'</a>').join(' · ')+'</p></details>').join('')).join('');
+const verseIndex=books.filter(b=>b.verseAnchors).map(b=>{
+  const chapters=loadChapters(b,content);
+  const items=chapters.map((c,i)=>{
+    const url='/library/'+b.slug+'/chapter-'+(c.chapterId??i+1)+'/';
+    const links=b.verseTriplets?'':versePassages(c.text,b.verseTriplets,b.verseBare).filter(v=>v.id).map(v=>'<a href="'+url+'#verse-'+v.id+'">'+v.id+'</a>').join(' · ');
+    return '<li><a href="'+url+'">'+esc(c.title)+'</a>'+(links?' · '+links:'')+'</li>';
+  }).join('');
+  return '<h3><a href="/library/'+b.slug+'/">'+esc(b.title)+'</a></h3><details><summary>अध्याय अनुक्रमणिका</summary><ol>'+items+'</ol></details>';
+}).join('');
 const verseBooks=books.filter(b=>b.verseAnchors);
 const padBooks=books.filter(b=>b.format==='page-groups'||b.format==='verse-groups'||b.format==='numbered-poems');
 put('assets/search/pad-manifests.json',JSON.stringify(padBooks.map(b=>b.slug)));
@@ -71,12 +85,15 @@ for(const b of padBooks){
   }))));
 }
 put('assets/search/verse-manifests.json',JSON.stringify(verseBooks.map(b=>b.slug)));
+const verseBlooms={};
 for(const b of verseBooks){
-  const entries=loadChapters(b,content).flatMap((c,i)=>versePassages(c.text,b.verseTriplets).filter(v=>v.id).map(v=>({
-    title:b.title+' · '+(i+1)+' / '+v.id,text:v.text,url:'/library/'+b.slug+'/chapter-'+(i+1)+'/#verse-'+v.id
+  const entries=loadChapters(b,content).flatMap((c,i)=>versePassages(c.text,b.verseTriplets,b.verseBare).filter(v=>v.id).map(v=>({
+    title:b.title+' · '+(i+1)+' / '+v.id,text:v.text,url:'/library/'+b.slug+'/chapter-'+(c.chapterId??i+1)+'/#verse-'+v.id
   })));
   put('assets/search/verses-'+b.slug+'.json',JSON.stringify(entries));
+  verseBlooms[b.slug]=makeBloom(entries);
 }
+put('assets/search/verse-blooms.json',JSON.stringify(verseBlooms));
 const indexList=items=>'<ul class="devotional-list">'+items.map(v=>'<li><a href="'+esc(v.url)+'">'+esc(v.title)+'</a>'+(v.text?'<small>'+esc(v.text.slice(0,110))+'</small>':'')+'</li>').join('')+'</ul>';
 put('devotional-index/index.html',page('मंत्र, स्तोत्र एवं पद','मूल पाठ और स्रोत के साथ मंत्र, स्तोत्र और भक्ति पद','/devotional-index/',heading('मंत्र, स्तोत्र एवं पद','ग्रंथ और मूल पाठ के अनुसार चयन')+'<section class="reader"><h2>क्रमांकित मंत्र</h2>'+indexList(mantraEntries)+'<h2>श्लोक अनुक्रमणिका</h2>'+verseIndex+'<h2>स्तोत्र संग्रह</h2>'+indexList(stotraEntries)+'<h2>हिंदी पद एवं ग्रंथ</h2>'+indexList(padEntries)+'<p><a href="/library/">सभी ग्रंथ देखें →</a></p></section>'));
 put('calendar/index.html',page('व्रत त्योहार','व्रत और त्योहार के लेख','/calendar/',heading('व्रत त्योहार','तिथि के लिए स्थानीय पंचांग से मिलान करें।')+'<div class="reader"><h2>आने वाले पर्व</h2>'+(events.filter(e=>e.date>=day).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>'<p>'+esc(e.date)+' · '+esc(e.title)+' · <a href="'+esc(e.sourceUrl)+'">स्रोत</a></p>').join('')||'<p>सत्यापित तिथियाँ जोड़े जाने पर यहाँ दिखेंगी।</p>')+'</div>'+grid(articles.filter(a=>a.category==='Vrat'))));

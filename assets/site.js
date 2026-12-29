@@ -4,6 +4,18 @@ document.querySelector('.menu')?.addEventListener('click',e=>{
 });
 const date=document.querySelector('#today-date');
 if(date)date.textContent=new Intl.DateTimeFormat('hi-IN',{dateStyle:'full',timeZone:'Asia/Kolkata'}).format(new Date());
+function mayContainVerse(encoded,term){
+ if(!encoded||term.length<3)return true;
+ const bits=atob(encoded);
+ for(let i=0;i<term.length-2;i++){
+  let h=2166136261;
+  for(let j=i;j<i+3;j++)h=Math.imul(h^term.charCodeAt(j),16777619);
+  const a=h>>>0,b=((a>>>16)^Math.imul(a,0x45d9f3b))>>>0;
+  for(const p of [a&65535,(a+b)&65535,(a+2*b)&65535])
+   if(!(bits.charCodeAt(p>>>3)&(1<<(p&7))))return false;
+ }
+ return true;
+}
 const q=document.querySelector('#query'),results=document.querySelector('#results'),year=document.querySelector('#search-year'),scope=document.querySelector('#search-scope');
 if(q&&results&&year&&scope){
  let years=[],timer,revision=0;
@@ -30,8 +42,10 @@ if(q&&results&&year&&scope){
    }
    if(['all','verses'].includes(scope.value)&&found.length<50&&term.length>=2){
     const slugs=await json('/assets/search/verse-manifests.json');
+    const blooms=await json('/assets/search/verse-blooms.json').catch(()=>({}));
     for(const slug of slugs){
      if(id!==revision||found.length>=50)break;
+     if(!mayContainVerse(blooms[slug],term))continue;
      found.push(...(await json('/assets/search/verses-'+slug+'.json')).filter(match).slice(0,50-found.length));
     }
    }

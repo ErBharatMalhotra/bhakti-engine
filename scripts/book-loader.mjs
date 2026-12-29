@@ -9,8 +9,10 @@ export function mantraBlocks(text) {
   });
 }
 
-export function versePassages(text, triple=false) {
-  const re=triple
+export function versePassages(text, triple=false, bare=false) {
+  const re=bare
+    ? /[।॥]{1,2}\s*(?:([०-९0-9]+)\s*[-–.]\s*([०-९0-9]+)\s*[-–.]\s*)?([०-९0-9]+)\s*[।॥]{1,2}|(?<=\s)([०-९0-9]+)[।॥](?=\s*$)|[।॥]\s*[०-९0-9]+,[०-९0-9]+\.[०-९0-9]+(?=\s|$)|(?<=\s)[०-९0-9]+(?=[ \t]*$)/gm
+    : triple
     ? /[।॥]{1,2}\s*(?:([०-९0-9]+)\s*[-–.]\s*([०-९0-9]+)\s*[-–.]\s*)?([०-९0-9]+)\s*[।॥]{1,2}/g
     : /॥\s*([०-९0-9]+)\s*[-–]\s*([०-९0-9]+)\s*॥/g;
   const parts=[];let start=0;
@@ -49,7 +51,8 @@ export function loadChapters(book, dir) {
   }
   if (book.format === 'source-chapters') {
     return [...raw.matchAll(/^@@PAGE (\d+) (\d+)\n([\s\S]*?)(?=^@@PAGE |$(?![\s\S]))/gm)].map(m=>({
-      title:book.chapterTitles?.[Number(m[1])-1] || 'अध्याय '+m[1],
+      title:book.chapterTitlesById?.[m[1]] || book.chapterTitles?.[Number(m[1])-1] || 'अध्याय '+m[1],
+      chapterId:book.stableChapterIds?Number(m[1]):undefined,
       text:m[3].trim(),sourcePages:[{page:Number(m[1]),revision:m[2]}]
     }));
   }
