@@ -24,6 +24,12 @@ export function versePassages(text) {
 export function loadChapters(book, dir) {
   if (!/^[a-z0-9-]+\.txt$/.test(book.textFile || '')) return [];
   let raw = fs.readFileSync(path.join(dir, book.textFile), 'utf8').replace(/\r/g, '');
+  if (book.format === 'numbered-poems') {
+    return [...raw.matchAll(/^@@POEM (\d+) (\d+) (\d+) ([^\n]+)\n([\s\S]*?)(?=^@@POEM |$(?![\s\S]))/gm)].map(m=>({
+      title:'पद '+m[1]+' · '+m[4], text:m[5].trim(),
+      sourcePages:Number(m[3])?[{page:Number(m[2]),revision:m[3]}]:[]
+    })).filter(c=>c.text);
+  }
   if (book.format === 'plain-text') {
     const text = raw.trim();
     return text ? [{title: book.title, text}] : [];

@@ -57,3 +57,13 @@ test('source chapters preserve page revisions and verse anchors', () => {
     assert.equal(versePassages(chapters[1].text)[0].chapter,2);
   }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
+test('numbered poems keep stable order and only link known source revisions',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bhakti-poems-'));
+ try {
+  fs.writeFileSync(path.join(dir,'poems.txt'),'@@POEM 1 12 123 First\nOriginal text\n@@POEM 2 0 0 Second\nAnother text\n');
+  const chapters=loadChapters({format:'numbered-poems',textFile:'poems.txt'},dir);
+  assert.equal(chapters.length,2);
+  assert.deepEqual(chapters[0].sourcePages,[{page:12,revision:'123'}]);
+  assert.deepEqual(chapters[1].sourcePages,[]);
+ } finally {fs.rmSync(dir,{recursive:true,force:true})}
+});

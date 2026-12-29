@@ -7,7 +7,7 @@ export function renderBooks(books, content, {put, page, heading, esc}) {
     if (!chapters.length) continue;
     const gutenberg = /^https:\/\/(www\.)?gutenberg\.org\//.test(b.sourceUrl || '');
     const notice = gutenberg ? '<p>Project Gutenberg edition · <a href="https://www.gutenberg.org/policy/license.html">License</a>. भारत सहित अपने देश में लागू अधिकारों की जाँच करें।</p>' : '';
-    const credit = '<p>लेखक / अनुवादक · ' + esc(b.author) + '</p><p>' + esc(b.license) + '</p><p><a href="' + esc(/^https:\/\//.test(b.sourceUrl) ? b.sourceUrl : '#') + '">मूल स्रोत और संस्करण</a></p>';
+    const credit = '<p>लेखक / अनुवादक · ' + esc(b.author) + '</p><p>' + esc(b.license) + '</p><p><a href="' + esc(/^https:\/\//.test(b.sourceUrl) ? b.sourceUrl : '#') + '">मूल स्रोत और संस्करण</a>'+( /^https:\/\//.test(b.textSourceUrl||'') ? ' · <a href="'+esc(b.textSourceUrl)+'">पाठ संदर्भ</a>' : '')+'</p>';
     const download = b.textFile ? '<p><a download href="/downloads/' + esc(b.textFile) + '">मूल पाठ डाउनलोड</a></p>' : '';
     // Downloads are copied as files by the build so that HTML escaping cannot alter the text.
     if (b.textFile) {
