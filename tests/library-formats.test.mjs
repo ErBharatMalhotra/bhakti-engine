@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import {loadChapters} from '../scripts/book-loader.mjs';
+import {loadChapters,versePassages} from '../scripts/book-loader.mjs';
 import {createHybrid} from '../scripts/hybrid.mjs';
 
 test('historical sections preserve book boundaries and omit distribution license', () => {
@@ -44,4 +44,16 @@ test('worker cache version changes when archived content changes', () => {
     assert.equal(build('same'),build('same'));
     assert.notEqual(build('first'),build('second'));
   } finally {fs.rmSync(dir,{recursive:true,force:true})}
+});
+
+test('source chapters preserve page revisions and verse anchors', () => {
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bhakti-source-'));
+  try{
+    fs.writeFileSync(path.join(dir,'test.txt'),'@@PAGE 1 123\nFirst ॥१-१॥\nSecond ॥१-२॥\n@@PAGE 2 456\nThird ॥२-१॥\n');
+    const chapters=loadChapters({textFile:'test.txt',format:'source-chapters',chapterTitles:['First','Second']},dir);
+    assert.equal(chapters.length,2);
+    assert.equal(chapters[1].sourcePages[0].revision,'456');
+    assert.deepEqual(versePassages(chapters[0].text).filter(v=>v.id).map(v=>v.id),[1,2]);
+    assert.equal(versePassages(chapters[1].text)[0].chapter,2);
+  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });

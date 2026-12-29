@@ -9,6 +9,18 @@ export function mantraBlocks(text) {
   });
 }
 
+export function versePassages(text) {
+  const re=/॥\s*([०-९0-9]+)\s*[-–]\s*([०-९0-9]+)\s*॥/g;
+  const parts=[];let start=0;
+  const number=s=>Number(s.replace(/[०-९]/g,c=>String('०१२३४५६७८९'.indexOf(c))));
+  for(const m of text.matchAll(re)){
+    parts.push({chapter:number(m[1]),id:number(m[2]),text:text.slice(start,m.index+m[0].length)});
+    start=m.index+m[0].length;
+  }
+  if(start<text.length)parts.push({text:text.slice(start)});
+  return parts;
+}
+
 export function loadChapters(book, dir) {
   if (!/^[a-z0-9-]+\.txt$/.test(book.textFile || '')) return [];
   let raw = fs.readFileSync(path.join(dir, book.textFile), 'utf8').replace(/\r/g, '');
@@ -25,6 +37,23 @@ export function loadChapters(book, dir) {
     }
     return groups;
   }
+  if (book.format === 'source-chapters') {
+    return [...raw.matchAll(/^@@PAGE (\d+) (\d+)\n([\s\S]*?)(?=^@@PAGE |$(?![\s\S]))/gm)].map(m=>({
+      title:book.chapterTitles?.[Number(m[1])-1] || 'अध्याय '+m[1],
+      text:m[3].trim(),sourcePages:[{page:Number(m[1]),revision:m[2]}]
+    }));
+  }
+  if (book.format === 'page-groups') {
+    const pages=[...raw.matchAll(/^@@PAGE (\d+) (\d+)\n([\s\S]*?)(?=^@@PAGE |$(?![\s\S]))/gm)];
+    const groups=new Map();
+    for(const m of pages){
+      const page=Number(m[1]), group=Math.floor((page-1)/10);
+      if(!groups.has(group))groups.set(group,{title:'मूल पद · स्कैन पृष्ठ '+(group*10+1)+'–'+(group*10+10),parts:[],sourcePages:[]});
+      const g=groups.get(group);
+      g.parts.push(m[3].trim());g.sourcePages.push({page,revision:m[2]});
+    }
+    return [...groups.values()].map(g=>({title:g.title,text:g.parts.join('\n\n'),sourcePages:g.sourcePages}));
+  }
   if (book.format === 'numbered-sections') {
     raw = raw.split(/\*\*\* END OF (?:THE|THIS) PROJECT GUTENBERG/i)[0];
     const marks = [...raw.matchAll(/^SECTION ([IVXLCDM]+)\.[ \t]*$/gm)];
@@ -32,6 +61,28 @@ export function loadChapters(book, dir) {
       title: 'Section ' + m[1] + ' · ' + (i+1),
       text: raw.slice(m.index + m[0].length, marks[i+1]?.index ?? raw.length).trim()
     })).filter(c => c.text.length > 0);
+  }
+  if (book.format === 'chapter-sections' || book.format === 'section-sections' || book.format === 'gutenberg-groups') {
+    const start=raw.match(/\*\*\* START OF (?:THE|THIS) PROJECT GUTENBERG[^\n]*\*\*\*/i);
+    if(start) raw=raw.slice(start.index+start[0].length);
+    raw=raw.split(/\*\*\* END OF (?:THE|THIS) PROJECT GUTENBERG/i)[0].trim();
+    if(book.bodyStart){const at=raw.indexOf(book.bodyStart);if(at<0)throw Error('Missing source start: '+book.slug);raw=raw.slice(at)}
+    if(book.format!=='gutenberg-groups'){
+      const re=book.format==='section-sections'?/^[ \t]*(?:SECTION|Section) ([IVXLCDM]+)(?:\.|(?=[ \t]*$))[^\n]*$/gm:/^[ \t]*(?:CHAPTER|Chapter) ([IVXLCDM]+)(?:\.|(?=[ \t]*$))[^\n]*$/gm;
+      const marks=[...raw.matchAll(re)];
+      const chunks=marks.map((m,i)=>({title:(book.format==='section-sections'?'Section ':'Chapter ')+m[1]+' · '+(i+1),
+        text:raw.slice(m.index+m[0].length,marks[i+1]?.index??raw.length).trim()}));
+      const first=chunks.findIndex(c=>c.text.length>=250);
+      return first<0?[]:chunks.slice(first);
+    }
+    const parts=raw.split(/\n\s*\n/);
+    const groups=[];let current='';
+    for(const part of parts){
+      if(current.length>=12000){groups.push(current);current=''}
+      current+=(current?'\n\n':'')+part;
+    }
+    if(current)groups.push(current);
+    return groups.map((text,i)=>({title:book.title+' · Reading section '+(i+1),text}));
   }
   if (book.format === 'mahabharata-sections') {
     raw = raw.split(/\*\*\* END OF (?:THE|THIS) PROJECT GUTENBERG/i)[0];
