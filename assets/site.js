@@ -43,10 +43,16 @@ if(q&&results&&year&&scope){
    if(['all','verses'].includes(scope.value)&&found.length<50&&term.length>=2){
     const slugs=await json('/assets/search/verse-manifests.json');
     const blooms=await json('/assets/search/verse-blooms.json').catch(()=>({}));
+    const shards=await json('/assets/search/verse-shards.json').catch(()=>({}));
     for(const slug of slugs){
      if(id!==revision||found.length>=50)break;
      if(!mayContainVerse(blooms[slug],term))continue;
-     found.push(...(await json('/assets/search/verses-'+slug+'.json')).filter(match).slice(0,50-found.length));
+     if(shards[slug]){
+      for(const part of shards[slug]){
+       if(id!==revision||found.length>=50)break;
+       if(mayContainVerse(part.bloom,term))found.push(...(await json('/assets/search/'+part.name)).filter(match).slice(0,50-found.length));
+      }
+     }else found.push(...(await json('/assets/search/verses-'+slug+'.json')).filter(match).slice(0,50-found.length));
     }
    }
    if(['all','pads'].includes(scope.value)&&found.length<50&&term.length>=2){

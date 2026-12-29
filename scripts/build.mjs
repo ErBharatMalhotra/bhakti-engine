@@ -86,15 +86,27 @@ for(const b of padBooks){
   }))));
 }
 put('assets/search/verse-manifests.json',JSON.stringify(verseBooks.map(b=>b.slug)));
-const verseBlooms={};
+const verseBlooms={},verseShards={};
 for(const b of verseBooks){
   const entries=loadChapters(b,content).flatMap((c,i)=>versePassages(c.text,b.verseTriplets,b.verseBare).filter(v=>v.id).map(v=>({
     title:b.title+' · '+(i+1)+' / '+v.id,text:v.text,url:'/library/'+b.slug+'/chapter-'+(c.chapterId??i+1)+'/#verse-'+v.id
   })));
-  put('assets/search/verses-'+b.slug+'.json',JSON.stringify(entries));
-  verseBlooms[b.slug]=makeBloom(entries);
+  if(entries.length>15000){
+    verseShards[b.slug]=[];
+    for(let start=0;start<entries.length;start+=5000){
+      const part=entries.slice(start,start+5000),name='verses-'+b.slug+'-part-'+Math.floor(start/5000)+'.json';
+      const json=JSON.stringify(part);
+      if(Buffer.byteLength(json)>20*1024*1024)throw Error('Verse shard too large: '+name);
+      put('assets/search/'+name,json);
+      verseShards[b.slug].push({name,bloom:makeBloom(part)});
+    }
+  }else{
+    put('assets/search/verses-'+b.slug+'.json',JSON.stringify(entries));
+    verseBlooms[b.slug]=makeBloom(entries);
+  }
 }
 put('assets/search/verse-blooms.json',JSON.stringify(verseBlooms));
+put('assets/search/verse-shards.json',JSON.stringify(verseShards));
 const indexList=items=>'<ul class="devotional-list">'+items.map(v=>'<li><a href="'+esc(v.url)+'">'+esc(v.title)+'</a>'+(v.text?'<small>'+esc(v.text.slice(0,110))+'</small>':'')+'</li>').join('')+'</ul>';
 put('devotional-index/index.html',page('मंत्र, स्तोत्र एवं पद','मूल पाठ और स्रोत के साथ मंत्र, स्तोत्र और भक्ति पद','/devotional-index/',heading('मंत्र, स्तोत्र एवं पद','ग्रंथ और मूल पाठ के अनुसार चयन')+'<section class="reader"><h2>क्रमांकित मंत्र</h2>'+indexList(mantraEntries)+'<h2>श्लोक अनुक्रमणिका</h2>'+verseIndex+'<h2>स्तोत्र संग्रह</h2>'+indexList(stotraEntries)+'<h2>आरती संग्रह</h2>'+indexList(aartiEntries)+'<h2>हिंदी पद एवं ग्रंथ</h2>'+indexList(padEntries)+'<p><a href="/library/">सभी ग्रंथ देखें →</a></p></section>'));
 put('calendar/index.html',page('व्रत त्योहार','व्रत और त्योहार के लेख','/calendar/',heading('व्रत त्योहार','तिथि के लिए स्थानीय पंचांग से मिलान करें।')+'<div class="reader"><h2>आने वाले पर्व</h2>'+(events.filter(e=>e.date>=day).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>'<p>'+esc(e.date)+' · '+esc(e.title)+' · <a href="'+esc(e.sourceUrl)+'">स्रोत</a></p>').join('')||'<p>सत्यापित तिथियाँ जोड़े जाने पर यहाँ दिखेंगी।</p>')+'</div>'+grid(articles.filter(a=>a.category==='Vrat'))));
