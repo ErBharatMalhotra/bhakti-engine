@@ -33,8 +33,27 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
       put('downloads/' + b.textFile, sourceText);
     }
     const chapterId=i=>chapters[i].chapterId??i+1;
-    const links = chapters.map((c, i) => '<li><a href="' + u + 'chapter-' + chapterId(i) + '/">' + esc(c.title) + '</a></li>').join('');
-    put('library/' + b.slug + '/index.html', page(b.title, b.author, u, heading(b.title, b.author) + '<div class="reader">' + credit + download + notice + '<h2>अध्याय और पाठ</h2><ol>' + links + '</ol></div>'));
+    const linkFor = (c,i) => '<li><a href="' + u + 'chapter-' + chapterId(i) + '/">' + esc(c.title) + '</a></li>';
+    let links=chapters.map(linkFor).join('');
+    let chapterList='<ol>'+links+'</ol>';
+    if(chapters.length>100){
+      const groups=new Map();
+      chapters.forEach((c,i)=>{
+        const section=c.title.includes(' · ')?c.title.split(' · ')[0]:'अध्याय';
+        if(!groups.has(section))groups.set(section,[]);
+        groups.get(section).push({c,i});
+      });
+      chapterList=[...groups].map(([name,items])=>{
+        const chunks=[];
+        for(let start=0;start<items.length;start+=50){
+          const part=items.slice(start,start+50);
+          const list='<ol>'+part.map(({c,i})=>linkFor(c,i)).join('')+'</ol>';
+          chunks.push(items.length>50?'<details><summary>पाठ '+(start+1)+'–'+(start+part.length)+'</summary>'+list+'</details>':list);
+        }
+        return '<details><summary>'+esc(name)+' · '+items.length+' पाठ</summary>'+chunks.join('')+'</details>';
+      }).join('');
+    }
+    put('library/' + b.slug + '/index.html', page(b.title, b.author, u, heading(b.title, b.author) + '<div class="reader">' + credit + download + notice + '<h2>अध्याय और पाठ</h2>' + chapterList + '</div>'));
     chapters.forEach((c, i) => {
       const cu = u + 'chapter-' + chapterId(i) + '/';
       const verses=b.verseAnchors?versePassages(c.text,b.verseTriplets,b.verseBare):[];
