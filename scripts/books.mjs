@@ -28,7 +28,7 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
     if (b.textFile) {
       const {readFileSync} = fsModule;
       const {join} = pathModule;
-      const sourceText=['source-chapters','page-groups'].includes(b.format)
+      const sourceText=['source-chapters','page-groups','numbered-poems'].includes(b.format)
         ? b.title+'\n'+b.author+'\n'+b.sourceUrl+'\n\n'+chapters.map(c=>c.title+'\n\n'+c.text).join('\n\n')
         : readFileSync(join(content, b.textFile));
       put('downloads/' + b.textFile, sourceText);
@@ -60,7 +60,7 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
       const verses=b.verseAnchors?versePassages(c.text,b.verseTriplets,b.verseBare):[];
       const text = b.verseAnchors ? verses.map(v=>v.id?'<span id="verse-'+v.id+'">'+esc(v.text)+'</span>':esc(v.text)).join('') : b.mantraIndex ? mantraBlocks(c.text).map(v => v.id ? '<span id="mantra-' + v.id + '">' + esc(v.text) + '</span>' : esc(v.text)).join('\n\n') : esc(c.text);
       const verseNav=verses.some(v=>v.id)?'<details><summary>श्लोक चुनें</summary><p>'+verses.filter(v=>v.id).map(v=>'<a href="#verse-'+v.id+'">'+v.id+'</a>').join(' · ')+'</p></details>':'';
-      const wiki=b.sourceWiki==='sa'?'sa':'hi';
+      const wiki=['sa','mr'].includes(b.sourceWiki)?b.sourceWiki:'hi';
       const pageSources=c.sourcePages?.length ? '<details><summary>मूल पाठ के स्रोत पृष्ठ</summary><ul>'+c.sourcePages.map(s=>{
         const href=/^https:\/\/sa\.wikisource\.org\/wiki\//.test(s.url||'')?s.url:'https://'+wiki+'.wikisource.org/w/index.php?oldid='+esc(s.revision);
         return '<li><a href="'+esc(href)+'">स्रोत पृष्ठ '+esc(s.page)+'</a></li>';

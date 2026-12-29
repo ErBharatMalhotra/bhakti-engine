@@ -37,7 +37,8 @@ export function loadChapters(book, dir) {
   }
   if (book.format === 'numbered-poems') {
     return [...raw.matchAll(/^@@POEM (\d+) (\d+) (\d+) ([^\n]+)\n([\s\S]*?)(?=^@@POEM |$(?![\s\S]))/gm)].map(m=>({
-      title:'पद '+m[1]+' · '+m[4], text:m[5].trim(),
+      title:book.poemLabel?book.poemLabel+' · '+m[1]+' · '+m[4]:'पद '+m[1]+' · '+m[4], text:m[5].trim(),
+      chapterId:book.stablePoemIds?Number(m[1]):undefined,
       sourcePages:Number(m[3])?[{page:Number(m[2]),revision:m[3]}]:[]
     })).filter(c=>c.text);
   }

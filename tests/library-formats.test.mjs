@@ -68,6 +68,16 @@ test('numbered poems keep stable order and only link known source revisions',()=
  } finally {fs.rmSync(dir,{recursive:true,force:true})}
 });
 
+test('numbered Marathi poems retain their source numbers as permanent IDs',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bhakti-marathi-'));
+ try {
+  fs.writeFileSync(path.join(dir,'poems.txt'),'@@POEM 12 1 123 First\nFirst text\n@@POEM 15 2 124 Second\nSecond text\n');
+  const chapters=loadChapters({format:'numbered-poems',textFile:'poems.txt',stablePoemIds:true,poemLabel:'अभंग'},dir);
+  assert.deepEqual(chapters.map(c=>c.chapterId),[12,15]);
+  assert.equal(chapters[0].title,'अभंग · 12 · First');
+ } finally {fs.rmSync(dir,{recursive:true,force:true})}
+});
+
 test('page group IDs survive insertion of earlier scanned pages',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bhakti-groups-'));
  try {
