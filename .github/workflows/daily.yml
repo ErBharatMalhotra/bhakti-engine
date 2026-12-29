@@ -3,6 +3,11 @@ on:
   schedule:
     - cron: '30 0 * * *'
   workflow_dispatch:
+    inputs:
+      verify_only:
+        description: Verify SSH access and tests without generating content
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -23,11 +28,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ErBharatMalhotra/bhakti-content
-          token: ${{ secrets.CONTENT_TOKEN }}
+          ssh-key: ${{ secrets.CONTENT_SSH_KEY }}
           path: content
+      - name: Verify SSH write access
+        run: git -C content push --dry-run origin HEAD:main
       - name: Test
         run: npm test
       - name: Generate and build
+        if: ${{ !inputs.verify_only }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CALENDAR_ICS_URL: ${{ vars.CALENDAR_ICS_URL }}
@@ -40,6 +48,7 @@ jobs:
           MAX_API_ATTEMPTS: '50'
         run: npm run pipeline
       - name: Publish content and site
+        if: ${{ !inputs.verify_only }}
         run: |
           node scripts/package-site.mjs ./dist ./content/site
           cd content

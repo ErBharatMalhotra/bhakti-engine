@@ -17,7 +17,7 @@ Open http://127.0.0.1:4173 . Put `GEMINI_API_KEY` in the ignored .env when ready
 
 ## Automation
 
-The workflow runs daily at 06:00 IST and supports manual dispatch. Set repository Actions secrets `GEMINI_API_KEY` and `CONTENT_TOKEN`. The latter needs contents read/write on the content repository only. Optional variable `GEMINI_MODELS` is a comma-separated list of distinct eligible model IDs. Never commit credentials. The default target is 10 articles per IST day, with a maximum of 50 API attempts per run. Quota failures or insufficient evidence can reduce output.
+The workflow runs daily at 06:00 IST and supports manual dispatch. Set repository Actions secrets `GEMINI_API_KEY` and `CONTENT_SSH_KEY`. Store the private SSH key in CONTENT_SSH_KEY and register its public key as a write-enabled deploy key on the content repository. Optional variable `GEMINI_MODELS` is a comma-separated list of distinct eligible model IDs. Never commit credentials. The default target is 10 articles per IST day, with a maximum of 50 API attempts per run. Quota failures or insufficient evidence can reduce output.
 
 The workflow checks out content, tests, generates, builds and pushes the static site into the content repository's `site/` directory. Connect that repository to Cloudflare Pages with build command `exit 0` and output directory `site`. Set custom domain `bhakti.bharatdn.com` in Pages and configure DNS through the domain's provider. The workflow needs both GitHub repositories to exist remotely before it can run.
 
