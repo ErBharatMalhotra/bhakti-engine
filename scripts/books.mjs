@@ -1,4 +1,4 @@
-import {loadChapters} from './book-loader.mjs';
+import {loadChapters, mantraBlocks} from './book-loader.mjs';
 
 export function renderBooks(books, content, {put, page, heading, esc}) {
   for (const b of books) {
@@ -19,7 +19,8 @@ export function renderBooks(books, content, {put, page, heading, esc}) {
     put('library/' + b.slug + '/index.html', page(b.title, b.author, u, heading(b.title, b.author) + '<div class="reader">' + credit + download + notice + '<h2>अध्याय और पाठ</h2><ol>' + links + '</ol></div>'));
     chapters.forEach((c, i) => {
       const cu = u + 'chapter-' + (i+1) + '/';
-      const body = '<article class="reader"><a href="' + u + '">← पुस्तक सूची</a><h1>' + esc(c.title) + '</h1><p class="readingmeta">' + esc(b.title) + '</p><div class="booktext">' + esc(c.text) + '</div>' + credit + notice + '<p>' + (i ? '<a href="' + u + 'chapter-' + i + '/">← पिछला अध्याय</a> ' : '') + (i+1 < chapters.length ? '<a href="' + u + 'chapter-' + (i+2) + '/">अगला अध्याय →</a>' : '') + '</p></article>';
+      const text = b.mantraIndex ? mantraBlocks(c.text).map(v => v.id ? '<span id="mantra-' + v.id + '">' + esc(v.text) + '</span>' : esc(v.text)).join('\n\n') : esc(c.text);
+      const body = '<article class="reader"><a href="' + u + '">← पुस्तक सूची</a><h1>' + esc(c.title) + '</h1><p class="readingmeta">' + esc(b.title) + '</p><div class="booktext">' + text + '</div>' + credit + notice + '<p>' + (i ? '<a href="' + u + 'chapter-' + i + '/">← पिछला अध्याय</a> ' : '') + (i+1 < chapters.length ? '<a href="' + u + 'chapter-' + (i+2) + '/">अगला अध्याय →</a>' : '') + '</p></article>';
       put('library/' + b.slug + '/chapter-' + (i+1) + '/index.html', page(b.title + ' — ' + c.title, b.author, cu, body));
     });
   }

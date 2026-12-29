@@ -1,6 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+export function mantraBlocks(text) {
+  return text.trim().split(/\n\s*\n/).map(text => {
+    const number = text.match(/॥\s*([०-९]+)\s*॥/)?.[1];
+    const id = number ? Number([...number].map(c=>String('०१२३४५६७८९'.indexOf(c))).join('')) : null;
+    return {text, number, id};
+  });
+}
+
 export function loadChapters(book, dir) {
   if (!/^[a-z0-9-]+\.txt$/.test(book.textFile || '')) return [];
   let raw = fs.readFileSync(path.join(dir, book.textFile), 'utf8').replace(/\r/g, '');

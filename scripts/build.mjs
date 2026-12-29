@@ -2,6 +2,7 @@ import {createHybrid,articleUrl} from './hybrid.mjs';
 import {readArticles} from './content-store.mjs';
 import {loadEnv} from './gemini.mjs';
 import {renderBooks} from './books.mjs';
+import {mantraBlocks} from './book-loader.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +26,7 @@ const year=Number(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:
 const hybrid=createHybrid(out,root,year);
 const put=hybrid.put;
 const brand='<span class="brandmark" aria-hidden="true">ॐ</span><span class="brandtext">भक्ति धारा<small>BHAKTI DHARA</small></span>';
-const nav='<a href="/">मुखपृष्ठ</a><a href="/articles/">भक्ति लेख</a><a href="/library/">ग्रंथालय</a><a href="/calendar/">व्रत त्योहार</a><a href="/videos/">वीडियो</a>';
+const nav='<a href="/">मुखपृष्ठ</a><a href="/articles/">भक्ति लेख</a><a href="/library/">ग्रंथालय</a><a href="/devotional-index/">मंत्र एवं स्तोत्र</a><a href="/calendar/">व्रत त्योहार</a><a href="/videos/">वीडियो</a>';
 function page(title,desc,url,body){return '<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+' | भक्ति धारा</title><meta name="description" content="'+esc(desc)+'"><link rel="canonical" href="'+esc(base+url)+'"><meta property="og:title" content="'+esc(title)+'"><meta property="og:description" content="'+esc(desc)+'"><link rel="stylesheet" href="/assets/style.css"><link rel="stylesheet" href="/assets/book.css"><script defer src="/assets/site.js"></script></head><body><div class="topline"><span>✦ &nbsp; श्रद्धा · ज्ञान · संस्कृति</span><span id="today-date"></span></div><header><a class="brand" href="/">'+brand+'</a><button class="menu" aria-label="मेन्यू" aria-expanded="false">☰</button><nav>'+nav+'</nav><a class="searchlink" href="/search/" aria-label="खोजें">⌕ <span>खोजें</span></a></header><main>'+body+'</main><footer><div><strong>भक्ति धारा</strong><p>श्रद्धा, अध्ययन और भारतीय सांस्कृतिक ज्ञान का संग्रह।</p></div><div><a href="/about/">हमारे बारे में</a> · <a href="/privacy/">गोपनीयता</a> · <a href="/feed.xml">RSS</a></div></footer></body></html>'}
 function art(cat){return '<div class="cardart art-'+esc(cat)+'"><span>'+icons[cat]+'</span></div>'}
 function card(a){return '<a class="card" href="'+articleUrl(a)+'">'+art(a.category)+'<div class="cardbody"><span class="tag">'+cats[a.category]+'</span><h3>'+esc(a.title)+'</h3><p>'+esc(a.paragraphs[0].slice(0,105))+'…</p><span class="read">लेख पढ़ें →</span></div></a>'}
@@ -44,6 +45,13 @@ const bookList=books.length?'<div class="libraryfilters"><label for="library-que
 put('assets/search/library.json',JSON.stringify(books.map(b=>({title:b.title+' · '+b.author,url:'/library/'+b.slug+'/',text:b.kind||'ग्रंथ'}))));
 put('library/index.html',page('ग्रंथालय','सत्यापित पुस्तक संग्रह','/library/',heading('ग्रंथालय','पुस्तकें और उनके संस्करण')+bookList));
 renderBooks(books,content,{put,page,heading,esc});
+const mantraEntries=books.filter(b=>b.mantraIndex).flatMap(b=>{
+  const text=fs.readFileSync(path.join(content,b.textFile),'utf8').replace(/\r/g,'');
+  return mantraBlocks(text).filter(v=>v.id).map(v=>({title:b.title+' · मंत्र '+v.number,text:v.text,url:'/library/'+b.slug+'/chapter-1/#mantra-'+v.id}));
+});
+const stotraEntries=books.filter(b=>b.kind==='स्तोत्र').map(b=>({title:b.title,url:'/library/'+b.slug+'/chapter-1/'}));
+const indexList=items=>'<ul class="devotional-list">'+items.map(v=>'<li><a href="'+esc(v.url)+'">'+esc(v.title)+'</a>'+(v.text?'<small>'+esc(v.text.slice(0,110))+'</small>':'')+'</li>').join('')+'</ul>';
+put('devotional-index/index.html',page('मंत्र एवं स्तोत्र','मूल पाठ और स्रोत के साथ मंत्र एवं स्तोत्र','/devotional-index/',heading('मंत्र एवं स्तोत्र','ग्रंथ और मूल पाठ के अनुसार चयन')+'<section class="reader"><h2>क्रमांकित मंत्र</h2>'+indexList(mantraEntries)+'<h2>स्तोत्र संग्रह</h2>'+indexList(stotraEntries)+'<p><a href="/library/">सभी ग्रंथ देखें →</a></p></section>'));
 put('calendar/index.html',page('व्रत त्योहार','व्रत और त्योहार के लेख','/calendar/',heading('व्रत त्योहार','तिथि के लिए स्थानीय पंचांग से मिलान करें।')+'<div class="reader"><h2>आने वाले पर्व</h2>'+(events.filter(e=>e.date>=day).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>'<p>'+esc(e.date)+' · '+esc(e.title)+' · <a href="'+esc(e.sourceUrl)+'">स्रोत</a></p>').join('')||'<p>सत्यापित तिथियाँ जोड़े जाने पर यहाँ दिखेंगी।</p>')+'</div>'+grid(articles.filter(a=>a.category==='Vrat'))));
 put('videos/index.html',page('वीडियो','भक्ति वीडियो','/videos/',heading('वीडियो')+(videos.length?'<div class="grid">'+videos.map(v=>'<div class="card"><iframe loading="lazy" title="'+esc(v.title)+'" src="https://www.youtube-nocookie.com/embed/'+v.id+'" allowfullscreen></iframe><div class="cardbody">'+esc(v.title)+'</div></div>').join('')+'</div>':'<p class="notice">चैनल के वीडियो जल्द जोड़े जाएँगे।</p>')));
 const months=[...new Set(articles.map(a=>a.date?.slice(0,7)).filter(x=>/^[0-9]{4}-(0[1-9]|1[0-2])$/.test(x)))].sort().reverse();
