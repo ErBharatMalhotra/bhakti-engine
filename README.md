@@ -27,6 +27,8 @@ The content repository's `books.json` records the source, license, rights eviden
 
 Use a new slug for a different edition. Keep the order of published sections stable because chapter URLs are permanent. The library uses bounded bundles served by the Pages worker. Search includes book titles and authors. The library directory supports language and type filters.
 
+For `page-groups`, persist `pageGroupIds` in the book metadata. Its keys are the zero-based groups `floor((scanPage - 1) / 10)` and its values are permanent chapter IDs. When importing a new group, assign the next unused ID even if the scan page precedes existing groups. Never renumber existing IDs. The build rejects missing or duplicate IDs.
+
 Review the source edition and rights for the target jurisdiction before marking an edition verified. Source links and metadata record the decision and do not independently establish permission. Exclude modern commentary and translations without authorization.
 
 ## Safety and limits
