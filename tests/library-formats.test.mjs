@@ -77,3 +77,8 @@ test('page group IDs survive insertion of earlier scanned pages',()=>{
   assert.throws(()=>loadChapters({...book,pageGroupIds:{0:1,2:2}},dir),/Missing permanent/);
  } finally {fs.rmSync(dir,{recursive:true,force:true})}
 });
+
+test('mixed Ramayana verse markers receive unique positional anchors',()=>{
+ const verses=versePassages('First ।। २.१००.१ ।। Second ॥१-२९-२५॥ Third ॥१-२९-२५॥',true);
+ assert.deepEqual(verses.filter(v=>v.id).map(v=>v.id),[1,2,3]);
+});

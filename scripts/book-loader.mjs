@@ -9,12 +9,16 @@ export function mantraBlocks(text) {
   });
 }
 
-export function versePassages(text) {
-  const re=/॥\s*([०-९0-9]+)\s*[-–]\s*([०-९0-9]+)\s*॥/g;
+export function versePassages(text, triple=false) {
+  const re=triple
+    ? /[।॥]{1,2}\s*(?:([०-९0-9]+)\s*[-–.]\s*([०-९0-9]+)\s*[-–.]\s*)?([०-९0-9]+)\s*[।॥]{1,2}/g
+    : /॥\s*([०-९0-9]+)\s*[-–]\s*([०-९0-9]+)\s*॥/g;
   const parts=[];let start=0;
   const number=s=>Number(s.replace(/[०-९]/g,c=>String('०१२३४५६७८९'.indexOf(c))));
   for(const m of text.matchAll(re)){
-    parts.push({chapter:number(m[1]),id:number(m[2]),text:text.slice(start,m.index+m[0].length)});
+    // Some source chapters repeat printed verse numbers. Use the stanza's
+    // position for permanent anchors while retaining the source text verbatim.
+    parts.push({chapter:triple?(m[2]?number(m[2]):null):number(m[1]),id:triple?parts.length+1:number(m[2]),text:text.slice(start,m.index+m[0].length)});
     start=m.index+m[0].length;
   }
   if(start<text.length)parts.push({text:text.slice(start)});

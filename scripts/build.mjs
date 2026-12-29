@@ -61,7 +61,7 @@ const mantraEntries=books.filter(b=>b.mantraIndex).flatMap(b=>{
 });
 const stotraEntries=books.filter(b=>b.kind==='स्तोत्र').map(b=>({title:b.title,url:'/library/'+b.slug+'/chapter-1/'}));
 const padEntries=books.filter(b=>b.kind==='भक्ति पद'||b.language==='hi').map(b=>({title:b.title,url:'/library/'+b.slug+'/'}));
-const verseIndex=books.filter(b=>b.verseAnchors).map(b=>'<h3><a href="/library/'+b.slug+'/">'+esc(b.title)+'</a></h3>'+loadChapters(b,content).map((c,i)=>'<details><summary>'+esc(c.title)+'</summary><p>'+versePassages(c.text).filter(v=>v.id).map(v=>'<a href="/library/'+b.slug+'/chapter-'+(i+1)+'/#verse-'+v.id+'">'+v.id+'</a>').join(' · ')+'</p></details>').join('')).join('');
+const verseIndex=books.filter(b=>b.verseAnchors).map(b=>'<h3><a href="/library/'+b.slug+'/">'+esc(b.title)+'</a></h3>'+loadChapters(b,content).map((c,i)=>'<details><summary>'+esc(c.title)+'</summary><p>'+versePassages(c.text,b.verseTriplets).filter(v=>v.id).map(v=>'<a href="/library/'+b.slug+'/chapter-'+(i+1)+'/#verse-'+v.id+'">'+v.id+'</a>').join(' · ')+'</p></details>').join('')).join('');
 const verseBooks=books.filter(b=>b.verseAnchors);
 const padBooks=books.filter(b=>b.format==='page-groups'||b.format==='verse-groups'||b.format==='numbered-poems');
 put('assets/search/pad-manifests.json',JSON.stringify(padBooks.map(b=>b.slug)));
@@ -72,7 +72,7 @@ for(const b of padBooks){
 }
 put('assets/search/verse-manifests.json',JSON.stringify(verseBooks.map(b=>b.slug)));
 for(const b of verseBooks){
-  const entries=loadChapters(b,content).flatMap((c,i)=>versePassages(c.text).filter(v=>v.id).map(v=>({
+  const entries=loadChapters(b,content).flatMap((c,i)=>versePassages(c.text,b.verseTriplets).filter(v=>v.id).map(v=>({
     title:b.title+' · '+(i+1)+' / '+v.id,text:v.text,url:'/library/'+b.slug+'/chapter-'+(i+1)+'/#verse-'+v.id
   })));
   put('assets/search/verses-'+b.slug+'.json',JSON.stringify(entries));
