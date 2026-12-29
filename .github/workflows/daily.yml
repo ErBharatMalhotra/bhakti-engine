@@ -2,6 +2,8 @@ name: Bhakti daily edition
 on:
   schedule:
     - cron: '30 0 * * *'
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       verify_only:
@@ -34,8 +36,14 @@ jobs:
         run: git -C content push --dry-run origin HEAD:main
       - name: Test
         run: npm test
+      - name: Build on engine changes
+        if: ${{ github.event_name == 'push' }}
+        env:
+          BHAKTI_CONTENT_DIR: ./content
+          SITE_BASE: https://bhakti.bharatdn.com
+        run: npm run build
       - name: Generate and build
-        if: ${{ !inputs.verify_only }}
+        if: ${{ github.event_name != 'push' && !inputs.verify_only }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           CALENDAR_ICS_URL: ${{ vars.CALENDAR_ICS_URL }}
@@ -55,6 +63,7 @@ jobs:
           git config user.name "Bharat Malhotra"
           git config user.email "85725773+ErBharatMalhotra@users.noreply.github.com"
           git add articles.json videos.json events.json site
+          if [ -d articles ]; then git add articles; fi
           if ! git diff --cached --quiet; then
             git commit -m "Publish Bhakti edition $(date -u +%F)"
             git push origin HEAD:main

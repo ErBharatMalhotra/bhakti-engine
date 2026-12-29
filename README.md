@@ -38,3 +38,9 @@ Set the optional Actions variable YOUTUBE_CHANNEL_IDS to comma-separated channel
 For automatic all-day calendar updates, set CALENDAR_ICS_URL and CALENDAR_FEED_VERIFIED=true in Actions variables only after verifying the feed rights and regional dates. The importer supports all-day events and retains the previous calendar on failure. It does not calculate local Panchang or muhurat.
 
 The generator can use verified public domain book chapters as source material when news feeds lack usable text. Rights evidence is required in books.json. This produces original Hindi study articles with links to the source edition. The tests include a mocked end-to-end Gemini run.
+
+## Hybrid hosting
+
+Cloudflare Pages serves recent article HTML for the current and previous calendar years. Older articles and book chapters are served by the Pages advanced-mode worker from bounded JSON bundles. URLs remain stable as articles move into the archive. The worker uses Pages Functions request and CPU quotas. Static assets bypass it.
+
+Generated articles are stored in monthly content shards. A push to the engine rebuilds the content site, and content edits trigger the content repository build workflow. Connect bhakti-content to Cloudflare Pages with output directory site and no build command. The Cloudflare Git integration deploys site changes.

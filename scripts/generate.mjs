@@ -1,3 +1,4 @@
+import {readArticles,saveGenerated} from './content-store.mjs';
 import {bookItems} from './book-sources.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,7 +15,7 @@ async function safeFetch(url,host){let u=new URL(url);for(let i=0;i<4;i++){if(u.
 export function validArticle(a,source){if(!a||!a.approved||!a.supported||!Array.isArray(a.paragraphs)||a.paragraphs.length<3||!a.paragraphs.every(p=>typeof p==='string'&&p.length>35))return false;if(typeof a.title!=='string'||a.title.length<8||a.title.length>130||!['Daily','Bhakti','Granth','Pooja','Vrat','Mantra','Mandir'].includes(a.category))return false;return typeof a.evidence==='string'&&a.evidence.length>=12&&(source.title+' '+source.summary).includes(a.evidence)}
 async function main(){
  if(!process.env.GEMINI_API_KEY){console.log('No Gemini key. Generation skipped.');return}
- const sources=read('sources.json').filter(s=>s.enabled&&s.allowProcessing);const articles=read('articles.json');const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const target=Math.min(10,Math.max(0,Number(process.env.DAILY_ARTICLES||10)));
+ const sources=read('sources.json').filter(s=>s.enabled&&s.allowProcessing);const articles=readArticles(dir);const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const target=Math.min(10,Math.max(0,Number(process.env.DAILY_ARTICLES||10)));
  let count=articles.filter(a=>a.date===day&&a.origin==='gemini').length;const seen=new Set(articles.flatMap(a=>a.sources||[]).map(s=>s.url));const ai=new Gemini();const quarantine=[];
  for(const src of sources){if(count>=target)break;let items=[];if(src.type==='local-books'){items=bookItems(dir,(process.env.SITE_BASE||'https://bhakti.bharatdn.com').replace(/\/$/,''))}else try{const u=new URL(src.url);if(u.protocol!=='https:'||u.hostname!==src.allowedHost)throw Error('Invalid source host');const r=await safeFetch(u,src.allowedHost);if(!r.ok)throw Error('HTTP '+r.status);const xml=await r.text();if(xml.length>5000000)throw Error('Feed too large');items=parseFeed(xml).filter(x=>{try{return hostName(new URL(x.url).hostname)===hostName(src.allowedHost)}catch{return false}})}catch(e){console.warn('Source skipped',src.id,e.message);continue}
  for(const item of items){if(count>=target)break;if(seen.has(item.url)||(src.type!=='local-books'&&!/temple|pilgrim|heritage|culture|festival|hindu|spiritual|sanskrit|yoga|मंदिर|संस्कृति|पर्व|तीर्थ|धार्मिक/i.test(item.title)))continue;
@@ -31,7 +32,7 @@ async function main(){
   }catch(e){console.warn('Generation stopped:',e.message);break}
  }
  }
- const dest=path.join(dir,'articles.json');fs.writeFileSync(dest+'.tmp',JSON.stringify(articles,null,2)+'\n');fs.renameSync(dest+'.tmp',dest);
+ saveGenerated(dir,articles,day);
  console.log(JSON.stringify({publishedToday:count,attempts:ai.attempts,usage:ai.usage,held:quarantine.length}));
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))await main();

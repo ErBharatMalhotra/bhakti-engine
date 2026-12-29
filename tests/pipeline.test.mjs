@@ -14,6 +14,6 @@ test('generation publishes a validated article using a mocked Gemini response',(
   put('books.json',[{slug:'test',title:'Test',textFile:'test.txt',rightsStatus:'verified',license:'Public domain',rightsEvidence:['https://example.org']}]);
   put('test.txt','CHAPTER I\n'+'An original public domain passage. '.repeat(20));
   const run=spawnSync(process.execPath,['--import',pathToFileURL(path.join(root,'tests/mock-gemini.mjs')).href,'scripts/generate.mjs'],{cwd:root,encoding:'utf8',env:{...process.env,CI:'true',BHAKTI_CONTENT_DIR:dir,GEMINI_API_KEY:'test-only',GEMINI_MODELS:'gemini-2.5-flash-lite',DAILY_ARTICLES:'1',MAX_API_ATTEMPTS:'2',SITE_BASE:'https://example.org'},timeout:30000});
-  assert.equal(run.status,0,run.stderr);const a=JSON.parse(fs.readFileSync(path.join(dir,'articles.json'),'utf8'));assert.equal(a.length,1,run.stdout);assert.equal(a[0].status,'published');assert.equal(a[0].sources[0].url,'https://example.org/library/test/chapter-1/');
+  assert.equal(run.status,0,run.stderr);const shard=fs.readdirSync(path.join(dir,'articles'))[0];const a=JSON.parse(fs.readFileSync(path.join(dir,'articles',shard),'utf8'));assert.equal(a.length,1,run.stdout);assert.equal(a[0].status,'published');assert.equal(a[0].sources[0].url,'https://example.org/library/test/chapter-1/');
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 });
