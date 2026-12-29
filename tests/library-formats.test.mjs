@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {loadChapters} from '../scripts/book-loader.mjs';
+import {createHybrid} from '../scripts/hybrid.mjs';
 
 test('historical sections preserve book boundaries and omit distribution license', () => {
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bhakti-library-'));
@@ -25,5 +26,22 @@ test('verse groups retain original order and stable group sizes', () => {
     const chapters=loadChapters({title:'Selection',textFile:'test.txt',format:'verse-groups'},dir);
     assert.equal(chapters.length,3);
     assert.equal(chapters[2].text,'Verse 40\n\nVerse 41\n\nVerse 42');
+  } finally {fs.rmSync(dir,{recursive:true,force:true})}
+});
+
+test('worker cache version changes when archived content changes', () => {
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bhakti-cache-'));
+  try {
+    fs.mkdirSync(path.join(dir,'edge'));
+    fs.writeFileSync(path.join(dir,'edge','worker.js'),"const version='__BHAKTI_BUILD_VERSION__';");
+    function build(text) {
+      const out=path.join(dir,'out');
+      const hybrid=createHybrid(out,dir,2026);
+      hybrid.put('library/test/chapter-1/index.html',text);
+      hybrid.finish();
+      return fs.readFileSync(path.join(out,'_worker.js'),'utf8');
+    }
+    assert.equal(build('same'),build('same'));
+    assert.notEqual(build('first'),build('second'));
   } finally {fs.rmSync(dir,{recursive:true,force:true})}
 });

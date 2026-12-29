@@ -1,3 +1,4 @@
+const buildVersion='__BHAKTI_BUILD_VERSION__';
 function bucket(slug){let h=2166136261;for(const c of slug){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0)%4}
 function bundlePath(path){
  let m=path.match(/^\/read\/(\d{4})\/(0[1-9]|1[0-2])\/([a-z0-9-]+)\/$/);
@@ -11,7 +12,9 @@ export default {
   const url=new URL(request.url);const key=bundlePath(url.pathname);
   if(!key)return env.ASSETS.fetch(request);
   if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed',{status:405,headers:{Allow:'GET, HEAD'}});
-  const cacheKey=new Request(url.origin+url.pathname,{method:'GET'});
+  const versionedUrl=new URL(url.origin+url.pathname);
+  versionedUrl.searchParams.set('_bhakti_build',buildVersion);
+  const cacheKey=new Request(versionedUrl,{method:'GET'});
   const cache=typeof caches!=='undefined'?caches.default:null;
   if(cache){const hit=await cache.match(cacheKey);if(hit)return request.method==='HEAD'?new Response(null,hit):hit}
   const asset=await env.ASSETS.fetch(new Request(new URL(key,url)));

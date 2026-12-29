@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
 export function bucket(slug){let h=2166136261;for(const c of slug){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0)%4}
 export function articleUrl(a){return a.origin==='gemini'&&/^\d{4}-\d{2}-\d{2}$/.test(a.date||'')?'/read/'+a.date.slice(0,4)+'/'+a.date.slice(5,7)+'/'+a.slug+'/':'/read/'+a.slug+'/'}
 export function createHybrid(out,root,year){
@@ -15,7 +16,10 @@ export function createHybrid(out,root,year){
  }
  function finish(){
   for(const [key,entries] of packs){const body=JSON.stringify(entries);if(Buffer.byteLength(body)>20*1024*1024)throw Error('Bundle too large: '+key);raw('data/'+key,body)}
-  fs.copyFileSync(path.join(root,'edge/worker.js'),path.join(out,'_worker.js'));
+  const worker=fs.readFileSync(path.join(root,'edge/worker.js'),'utf8');
+  const hash=createHash('sha256').update(worker);
+  for(const [key,entries] of [...packs].sort(([a],[b])=>a.localeCompare(b)))hash.update(key).update(JSON.stringify(entries));
+  raw('_worker.js',worker.replace('__BHAKTI_BUILD_VERSION__',hash.digest('hex').slice(0,20)));
   raw('_routes.json',JSON.stringify({version:1,include:['/read/*','/library/*'],exclude:['/read/'+year+'/*','/read/'+(year-1)+'/*']}));
  }
  return {put,finish,virtual};
