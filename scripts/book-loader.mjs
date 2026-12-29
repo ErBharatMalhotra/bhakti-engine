@@ -68,8 +68,17 @@ export function loadChapters(book, dir) {
     raw=raw.split(/\*\*\* END OF (?:THE|THIS) PROJECT GUTENBERG/i)[0].trim();
     if(book.bodyStart){const at=raw.indexOf(book.bodyStart);if(at<0)throw Error('Missing source start: '+book.slug);raw=raw.slice(at)}
     if(book.format!=='gutenberg-groups'){
-      const re=book.format==='section-sections'?/^[ \t]*(?:SECTION|Section) ([IVXLCDM]+)(?:\.|(?=[ \t]*$))[^\n]*$/gm:/^[ \t]*(?:CHAPTER|Chapter) ([IVXLCDM]+)(?:\.|(?=[ \t]*$))[^\n]*$/gm;
-      const marks=[...raw.matchAll(re)];
+      const upper=book.format==='section-sections'?/^[ \t]*SECTION ([IVXLCDM]+)(?:\.|(?=[ \t]*$))[^\n]*$/gm:/^[ \t]*CHAPTER ([IVXLCDM]+)(?:\.|(?=[ \t]*$))[^\n]*$/gm;
+      const mixed=book.format==='section-sections'?/^[ \t]*Section ([IVXLCDM]+)(?:\.|(?=[ \t]*$))[^\n]*$/gm:/^[ \t]*Chapter ([IVXLCDM]+)(?:\.|(?=[ \t]*$))[^\n]*$/gm;
+      let marks=[...raw.matchAll(upper)];
+      if(marks.length<3)marks=[...raw.matchAll(mixed)];
+      if(book.bodyHeading){
+        const at=raw.indexOf(book.bodyHeading);
+        if(at<0)throw Error('Missing body heading: '+book.slug);
+        const i=marks.findLastIndex(m=>m.index<at);
+        if(i<0)throw Error('Missing section before body heading: '+book.slug);
+        marks=marks.slice(i);
+      }
       const chunks=marks.map((m,i)=>({title:(book.format==='section-sections'?'Section ':'Chapter ')+m[1]+' · '+(i+1),
         text:raw.slice(m.index+m[0].length,marks[i+1]?.index??raw.length).trim()}));
       const first=chunks.findIndex(c=>c.text.length>=250);
