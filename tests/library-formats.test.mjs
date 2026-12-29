@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {loadChapters} from '../scripts/book-loader.mjs';
+
+test('historical sections preserve book boundaries and omit distribution license', () => {
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bhakti-library-'));
+  try {
+    fs.writeFileSync(path.join(dir,'test.txt'),'BOOK 1\nSECTION I\nFirst passage.\nBOOK 2\nSECTION I\nSecond passage.\n*** END OF THE PROJECT GUTENBERG EBOOK TEST ***\nLicense');
+    const chapters=loadChapters({textFile:'test.txt',format:'mahabharata-sections'},dir);
+    assert.equal(chapters.length,2);
+    assert.equal(chapters[0].title,'Book 1 · Section I');
+    assert.equal(chapters[1].title,'Book 2 · Section I');
+    assert.equal(chapters[0].text,'First passage.');
+    assert.equal(chapters[1].text,'Second passage.');
+  } finally {fs.rmSync(dir,{recursive:true,force:true})}
+});
+
+test('verse groups retain original order and stable group sizes', () => {
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'bhakti-verses-'));
+  try {
+    fs.writeFileSync(path.join(dir,'test.txt'),Array.from({length:43},(_,i)=>'Verse '+i).join('\n\n'));
+    const chapters=loadChapters({title:'Selection',textFile:'test.txt',format:'verse-groups'},dir);
+    assert.equal(chapters.length,3);
+    assert.equal(chapters[2].text,'Verse 40\n\nVerse 41\n\nVerse 42');
+  } finally {fs.rmSync(dir,{recursive:true,force:true})}
+});

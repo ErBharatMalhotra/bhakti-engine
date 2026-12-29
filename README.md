@@ -21,6 +21,14 @@ The workflow runs daily at 06:00 IST and supports manual dispatch. Set repositor
 
 The workflow checks out content, tests, generates, builds and pushes the static site into the content repository's `site/` directory. Connect that repository to Cloudflare Pages with build command `exit 0` and output directory `site`. Set custom domain `bhakti.bharatdn.com` in Pages and configure DNS through the domain's provider. The workflow needs both GitHub repositories to exist remotely before it can run.
 
+## Library editions
+
+The content repository's `books.json` records the source, license, rights evidence and local text file for each edition. The build excludes editions without this metadata. The `format` field selects `plain-text`, `verse-groups`, `mahabharata-sections` or `numbered-sections`. The original Gutenberg formats remain supported when no format is specified.
+
+Use a new slug for a different edition. Keep the order of published sections stable because chapter URLs are permanent. The library uses bounded bundles served by the Pages worker. Search includes book titles and authors. The library directory supports language and type filters.
+
+Review the source edition and rights for the target jurisdiction before marking an edition verified. Source links and metadata record the decision and do not independently establish permission. Exclude modern commentary and translations without authorization.
+
 ## Safety and limits
 
 Only enabled sources with allowProcessing are fetched. PIB is the initial RSS source; third-party material requires separate permission. The writer and reviewer receive untrusted source text and must return structured JSON. Evidence and basic structure are checked. AI review is fallible, so inspect output periodically and disable the workflow if needed. Unknown rights and unsupported claims must be held. No public comments or accounts.

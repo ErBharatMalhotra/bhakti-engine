@@ -1,2 +1,3 @@
 .booktext{white-space:pre-wrap;line-height:1.9;font-family:Georgia,serif;font-size:18px;color:#3e3032}
 .bookcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.bookcard{display:flex;align-items:center;gap:15px;padding:18px;border:1px solid #e5cda9;background:#fffaf0;border-radius:14px;color:#562342}.bookcard span{font-size:32px;color:#a65c31}.bookcard small{display:block;color:#765c4e}@media(max-width:550px){.bookcards{grid-template-columns:1fr}}
+.libraryfilters{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:20px 0}.libraryfilters input,.libraryfilters select{padding:10px;border:1px solid #c9a880;border-radius:8px;background:#fffaf0;color:#562342}.libraryfilters p{width:100%;margin:0}.libraryitem[hidden]{display:none}
