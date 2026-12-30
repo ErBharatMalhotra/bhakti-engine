@@ -71,7 +71,7 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
     put('library/' + b.slug + '/index.html', page(b.title, b.author, u, heading(b.title, b.author) + '<div class="reader">' + credit + download + notice + '<h2>अध्याय और पाठ</h2>' + chapterList + '</div>'));
     chapters.forEach((c, i) => {
       const cu = u + 'chapter-' + chapterId(i) + '/';
-      const verses=b.verseAnchors?versePassages(c.text,b.verseTriplets,b.verseBare):[];
+      const verses=b.verseAnchors?versePassages(c.text,b.verseTriplets,b.verseBare,b.verseDotted):[];
       const text = b.verseAnchors ? verses.map(v=>v.id?'<span id="verse-'+v.id+'">'+esc(v.text)+'</span>':esc(v.text)).join('') : b.mantraIndex ? mantraBlocks(c.text).map(v => v.id ? '<span id="mantra-' + v.id + '">' + esc(v.text) + '</span>' : esc(v.text)).join('\n\n') : esc(c.text);
       const verseNav=verses.some(v=>v.id)?'<details><summary>श्लोक चुनें</summary><p>'+verses.filter(v=>v.id).map(v=>'<a href="#verse-'+v.id+'">'+v.id+'</a>').join(' · ')+'</p></details>':'';
       const wiki=['sa','mr'].includes(b.sourceWiki)?b.sourceWiki:'hi';

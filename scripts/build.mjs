@@ -72,7 +72,7 @@ const verseIndex=books.filter(b=>b.verseAnchors).map(b=>{
   const chapters=loadChapters(b,content);
   const items=chapters.map((c,i)=>{
     const url='/library/'+b.slug+'/chapter-'+(c.chapterId??i+1)+'/';
-    const links=b.verseTriplets?'':versePassages(c.text,b.verseTriplets,b.verseBare).filter(v=>v.id).map(v=>'<a href="'+url+'#verse-'+v.id+'">'+v.id+'</a>').join(' · ');
+    const links=b.verseTriplets?'':versePassages(c.text,b.verseTriplets,b.verseBare,b.verseDotted).filter(v=>v.id).map(v=>'<a href="'+url+'#verse-'+v.id+'">'+v.id+'</a>').join(' · ');
     return '<li><a href="'+url+'">'+esc(c.title)+'</a>'+(links?' · '+links:'')+'</li>';
   }).join('');
   return '<h3><a href="/library/'+b.slug+'/">'+esc(b.title)+'</a></h3><details><summary>अध्याय अनुक्रमणिका</summary><ol>'+items+'</ol></details>';
@@ -88,7 +88,7 @@ for(const b of padBooks){
 put('assets/search/verse-manifests.json',JSON.stringify(verseBooks.map(b=>b.slug)));
 const verseBlooms={},verseShards={};
 for(const b of verseBooks){
-  const entries=loadChapters(b,content).flatMap((c,i)=>versePassages(c.text,b.verseTriplets,b.verseBare).filter(v=>v.id).map(v=>({
+  const entries=loadChapters(b,content).flatMap((c,i)=>versePassages(c.text,b.verseTriplets,b.verseBare,b.verseDotted).filter(v=>v.id).map(v=>({
     title:b.title+' · '+(i+1)+' / '+v.id,text:v.text,url:'/library/'+b.slug+'/chapter-'+(c.chapterId??i+1)+'/#verse-'+v.id
   })));
   if(entries.length>15000){

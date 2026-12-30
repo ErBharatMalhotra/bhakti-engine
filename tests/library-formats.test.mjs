@@ -103,3 +103,12 @@ test('bare Sanskrit markers and explicit chapter IDs are supported',()=>{
   assert.ok(versePassages(c.text,true,true).filter(v=>v.id).length>=2);
  } finally {fs.rmSync(dir,{recursive:true,force:true})}
 });
+
+
+test('dotted chapter and verse markers preserve source text without changing other editions', () => {
+ const text='अथ योगानुशासनम् ॥ १.१ ॥\nयोगश्चित्तवृत्तिनिरोधः ॥ १.२ ॥';
+ assert.equal(versePassages(text,true,true).filter(v=>v.id).length,0);
+ const parts=versePassages(text,true,true,true);
+ assert.deepEqual(parts.map(v=>v.id),[1,2]);
+ assert.equal(parts.map(v=>v.text).join(''),text);
+});

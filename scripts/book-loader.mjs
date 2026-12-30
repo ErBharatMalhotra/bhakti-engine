@@ -9,15 +9,20 @@ export function mantraBlocks(text) {
   });
 }
 
-export function versePassages(text, triple=false, bare=false) {
+export function versePassages(text, triple=false, bare=false, dotted=false) {
   const re=bare
     ? /[।॥]{1,2}\s*(?:([०-९0-9]+)\s*[-–.]\s*([०-९0-9]+)\s*[-–.]\s*)?([०-९0-9]+)\s*[।॥]{1,2}|(?<=\s)([०-९0-9]+)[।॥](?=\s*$)|[।॥]\s*[०-९0-9]+,[०-९0-9]+\.[०-९0-9]+(?=\s|$)|(?<=\s)[०-९0-9]+(?=[ \t]*$)/gm
     : triple
     ? /[।॥]{1,2}\s*(?:([०-९0-9]+)\s*[-–.]\s*([०-९0-9]+)\s*[-–.]\s*)?([०-९0-9]+)\s*[।॥]{1,2}/g
     : /॥\s*([०-९0-9]+)\s*[-–]\s*([०-९0-9]+)\s*॥/g;
+  // Some editions print chapter and verse numbers separated by a dot.
+  // Opt in per edition so published verse anchors retain their existing IDs.
+  const markers = triple && dotted
+    ? new RegExp(re.source + String.raw`|[।॥]{1,2}\s*[०-९0-9]+\.[०-९0-9]+\s*[।॥]{1,2}`, re.flags)
+    : re;
   const parts=[];let start=0;
   const number=s=>Number(s.replace(/[०-९]/g,c=>String('०१२३४५६७८९'.indexOf(c))));
-  for(const m of text.matchAll(re)){
+  for(const m of text.matchAll(markers)){
     // Some source chapters repeat printed verse numbers. Use the stanza's
     // position for permanent anchors while retaining the source text verbatim.
     parts.push({chapter:triple?(m[2]?number(m[2]):null):number(m[1]),id:triple?parts.length+1:number(m[2]),text:text.slice(start,m.index+m[0].length)});
