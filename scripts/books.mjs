@@ -26,6 +26,20 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
         if(Buffer.byteLength(data)>20*1024*1024)throw Error('Scan bundle too large');
         fsModule.writeFileSync(pathModule.join(packDir,'part-'+part+'.json'),data);
       }
+      let ocr={};
+      if(b.ocrFile){
+        if(!/^ocr\/[a-z0-9-]+\.json$/.test(b.ocrFile)||!/^https:\/\/archive\.org\/details\/[a-zA-Z0-9._-]+$/.test(b.ocrSourceUrl||''))throw Error('Invalid OCR source');
+        ocr=JSON.parse(fsModule.readFileSync(pathModule.join(content,b.ocrFile),'utf8'));
+        if(!ocr||Array.isArray(ocr)||typeof ocr!=='object')throw Error('Invalid OCR data');
+        const validPages=new Set(chapters.map(c=>String(c.scanPage)));
+        for(const [n,t] of Object.entries(ocr)){
+          if(!validPages.has(n)||typeof t!=='string'||t.length>20000)throw Error('Invalid OCR page');
+        }
+        const index=chapters.filter(c=>ocr[c.scanPage]?.trim()).map(c=>({
+          title:b.title+' · '+c.title,text:ocr[c.scanPage],url:u+'chapter-'+c.chapterId+'/'
+        }));
+        put('assets/search/ocr-'+b.slug+'.json',JSON.stringify(index));
+      }
       const languageNames={hi:'हिंदी',mr:'मराठी',bn:'बंगाली',kn:'कन्नड़',ta:'तमिल',te:'तेलुगु',gu:'गुजराती',ml:'मलयालम',sa:'संस्कृत',en:'अंग्रेज़ी'};
       const language=languageNames[b.language]||'मूल भाषा';
       const description=b.description||b.title+' का '+language+' संस्करण। '+b.author+'। मूल मुद्रित पृष्ठों के '+chapters.length+' स्कैन स्रोत जानकारी सहित पढ़ें।';
@@ -35,7 +49,8 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
       chapters.forEach((c,i)=>{
         const cu=u+'chapter-'+c.chapterId+'/';
         const image='/scans/'+b.scanDirectory+'/'+c.scanPage+'.webp';
-        const body='<article class="reader"><a href="'+u+'">← पुस्तक सूची</a><h1>'+esc(b.title)+' · '+esc(c.title)+'</h1><p><a href="'+image+'">पूरा चित्र खोलें</a></p><img src="'+image+'" alt="'+esc(c.title)+'" style="display:block;width:100%;height:auto" loading="eager"><p>'+(i?'<a href="'+u+'chapter-'+chapters[i-1].chapterId+'/">← पिछला पृष्ठ</a> · ':'')+(i+1<chapters.length?'<a href="'+u+'chapter-'+chapters[i+1].chapterId+'/">अगला पृष्ठ →</a>':'')+'</p>'+credit+'</article>';
+        const transcription=ocr[c.scanPage] ? '<details><summary>खोज योग्य स्वचालित पाठ (OCR)</summary><p>यह मशीन से निकाला गया पाठ है। त्रुटियाँ हो सकती हैं। मूल स्कैन से मिलाएँ। <a href="'+esc(b.ocrSourceUrl)+'">OCR स्रोत</a></p><div class="booktext" style="white-space:pre-wrap">'+esc(ocr[c.scanPage])+'</div></details>' : '';
+        const body='<article class="reader"><a href="'+u+'">← पुस्तक सूची</a><h1>'+esc(b.title)+' · '+esc(c.title)+'</h1><p><a href="'+image+'">पूरा चित्र खोलें</a></p><img src="'+image+'" alt="'+esc(c.title)+'" style="display:block;width:100%;height:auto" loading="eager">'+transcription+'<p>'+(i?'<a href="'+u+'chapter-'+chapters[i-1].chapterId+'/">← पिछला पृष्ठ</a> · ':'')+(i+1<chapters.length?'<a href="'+u+'chapter-'+chapters[i+1].chapterId+'/">अगला पृष्ठ →</a>':'')+'</p>'+credit+'</article>';
         put('library/'+b.slug+'/chapter-'+c.chapterId+'/index.html',page(b.title+' — '+c.title,description+' '+c.title,cu,body));
       });
       continue;
