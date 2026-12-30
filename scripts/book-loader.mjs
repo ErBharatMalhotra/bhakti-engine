@@ -76,11 +76,26 @@ export function loadChapters(book, dir) {
       const g=groups.get(group);
       g.parts.push(m[3].trim());g.sourcePages.push({page,revision:m[2]});
     }
-    return [...groups.entries()].map(([group,g])=>{
+    const chapters=[...groups.entries()].map(([group,g])=>{
       const chapterId=book.pageGroupIds?.[group];
       if(book.pageGroupIds&&(!Number.isSafeInteger(chapterId)||chapterId<1))throw Error('Missing permanent page group ID: '+book.slug+' / '+group);
       return {title:g.title,text:g.parts.join('\n\n'),sourcePages:g.sourcePages,chapterId};
     });
+    if(book.poemIndexFile){
+      if(!/^[a-z0-9-]+\.json$/.test(book.poemIndexFile))throw Error('Invalid poem index path');
+      const rows=JSON.parse(fs.readFileSync(path.join(dir,book.poemIndexFile),'utf8'));
+      if(!Array.isArray(rows))throw Error('Invalid poem index');
+      const ids=new Set();
+      for(const r of rows){
+        if(!Number.isSafeInteger(r.number)||r.number<1||r.number>=100000||ids.has(r.number)||
+          !Number.isSafeInteger(r.page)||r.page<1||!/^\d+$/.test(String(r.revision))||
+          typeof r.title!=='string'||typeof r.text!=='string'||!r.text.trim())throw Error('Invalid poem record');
+        ids.add(r.number);
+        chapters.push({title:'पद '+r.number+' · '+r.title,text:r.text,chapterId:100000+r.number,
+          supplemental:true,sourcePages:[{page:r.page,revision:r.revision}]});
+      }
+    }
+    return chapters;
   }
   if (book.format === 'numbered-sections') {
     raw = raw.split(/\*\*\* END OF (?:THE|THIS) PROJECT GUTENBERG/i)[0];

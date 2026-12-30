@@ -67,7 +67,7 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
       const {readFileSync} = fsModule;
       const {join} = pathModule;
       const sourceText=['source-chapters','page-groups','numbered-poems'].includes(b.format)
-        ? b.title+'\n'+b.author+'\n'+b.sourceUrl+'\n\n'+chapters.map(c=>c.title+'\n\n'+c.text).join('\n\n')
+        ? b.title+'\n'+b.author+'\n'+b.sourceUrl+'\n\n'+chapters.filter(c=>!c.supplemental).map(c=>c.title+'\n\n'+c.text).join('\n\n')
         : readFileSync(join(content, b.textFile));
       put('downloads/' + b.textFile, sourceText);
     }
@@ -91,6 +91,11 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
         }
         return '<details><summary>'+esc(name)+' · '+items.length+' पाठ</summary>'+chunks.join('')+'</details>';
       }).join('');
+    }
+    if(b.poemIndexFile){
+      const poems=chapters.filter(c=>c.supplemental);
+      chapterList='<h3>स्कैन पृष्ठ समूह</h3><ol>'+chapters.filter(c=>!c.supplemental).map(c=>linkFor(c,chapters.indexOf(c))).join('')+'</ol>'+
+        '<h3>अलग-अलग पद</h3><ol>'+poems.map(c=>linkFor(c,chapters.indexOf(c))).join('')+'</ol>';
     }
     put('library/' + b.slug + '/index.html', page(b.title, b.author, u, heading(b.title, b.author) + '<div class="reader">' + credit + download + notice + '<h2>अध्याय और पाठ</h2>' + chapterList + '</div>'));
     chapters.forEach((c, i) => {
