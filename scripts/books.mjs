@@ -26,7 +26,7 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
         if(Buffer.byteLength(data)>20*1024*1024)throw Error('Scan bundle too large');
         fsModule.writeFileSync(pathModule.join(packDir,'part-'+part+'.json'),data);
       }
-      const languageNames={hi:'हिंदी',mr:'मराठी',bn:'बंगाली',kn:'कन्नड़',ta:'तमिल',sa:'संस्कृत',en:'अंग्रेज़ी'};
+      const languageNames={hi:'हिंदी',mr:'मराठी',bn:'बंगाली',kn:'कन्नड़',ta:'तमिल',te:'तेलुगु',sa:'संस्कृत',en:'अंग्रेज़ी'};
       const language=languageNames[b.language]||'मूल भाषा';
       const description=b.description||b.title+' का '+language+' संस्करण। '+b.author+'। मूल मुद्रित पृष्ठों के '+chapters.length+' स्कैन स्रोत जानकारी सहित पढ़ें।';
       const scanLink=c=>'<li><a href="'+u+'chapter-'+c.chapterId+'/">'+esc(c.title)+'</a></li>';
