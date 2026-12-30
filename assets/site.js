@@ -41,6 +41,9 @@ if(q&&results&&year&&scope){
      found.push(...(await json('/assets/search/ocr-'+slug+'.json')).filter(match).slice(0,50-found.length));
     }
    }
+   if(['all','books'].includes(scope.value)&&year.value==='all'&&found.length<50){
+    found.push(...(await json('/assets/search/scan-sections.json').catch(()=>[])).filter(match).slice(0,50-found.length));
+   }
    if(['all','articles'].includes(scope.value)){
     for(const y of year.value==='all'?years:[year.value]){
      if(id!==revision||found.length>=50)break;

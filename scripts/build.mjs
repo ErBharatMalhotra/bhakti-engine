@@ -61,6 +61,10 @@ const bookList=books.length?'<div class="libraryfilters"><label for="library-que
 put('assets/search/library.json',JSON.stringify(books.map(b=>({title:b.title+' · '+b.author,url:'/library/'+b.slug+'/',text:b.kind||'ग्रंथ'}))));
 put('library/index.html',page('ग्रंथालय','सत्यापित पुस्तक संग्रह','/library/',heading('ग्रंथालय','पुस्तकें और उनके संस्करण')+bookList));
 renderBooks(books,content,{put,page,heading,esc,out});
+put('assets/search/scan-sections.json',JSON.stringify(books.flatMap(b=>(b.scanSections||[]).map(s=>({
+ title:s.title+' · '+b.title,text:b.title+' '+s.title,url:'/library/'+b.slug+'/chapter-'+s.scanPage+'/'
+})))));
+
 put('assets/search/ocr-manifests.json',JSON.stringify(books.filter(b=>b.format==='facsimile'&&b.ocrFile).map(b=>b.slug)));
 const mantraEntries=books.filter(b=>b.mantraIndex).flatMap(b=>{
   const text=fs.readFileSync(path.join(content,b.textFile),'utf8').replace(/\r/g,'');

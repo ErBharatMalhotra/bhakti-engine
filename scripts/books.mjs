@@ -43,9 +43,15 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
       const languageNames={hi:'हिंदी',mr:'मराठी',bn:'बंगाली',kn:'कन्नड़',ta:'तमिल',te:'तेलुगु',gu:'गुजराती',ml:'मलयालम',sa:'संस्कृत',en:'अंग्रेज़ी'};
       const language=languageNames[b.language]||'मूल भाषा';
       const description=b.description||b.title+' का '+language+' संस्करण। '+b.author+'। मूल मुद्रित पृष्ठों के '+chapters.length+' स्कैन स्रोत जानकारी सहित पढ़ें।';
+      const sectionPages=new Set(chapters.map(c=>c.scanPage));
+      const sections=(b.scanSections||[]).map(s=>{
+        if(typeof s.title!=='string'||!sectionPages.has(s.scanPage))throw Error('Invalid scan section');
+        return '<li><a href="'+u+'chapter-'+s.scanPage+'/">'+esc(s.title)+'</a></li>';
+      }).join('');
+      const sectionList=sections?'<h2>देवता के अनुसार आरतियाँ</h2><ul>'+sections+'</ul>':'';
       const scanLink=c=>'<li><a href="'+u+'chapter-'+c.chapterId+'/">'+esc(c.title)+'</a></li>';
       const links=chapters.length>100 ? Array.from({length:Math.ceil(chapters.length/50)},(_,i)=>'<details><summary>स्कैन पृष्ठ '+(i*50+1)+'–'+Math.min((i+1)*50,chapters.length)+'</summary><ol start="'+(i*50+1)+'">'+chapters.slice(i*50,(i+1)*50).map(scanLink).join('')+'</ol></details>').join('') : '<ol>'+chapters.map(scanLink).join('')+'</ol>';
-      put('library/'+b.slug+'/index.html',page(b.title,description,u,heading(b.title,b.author)+'<div class="reader"><p>'+esc(description)+'</p>'+credit+'<p>यह मूल संस्करण का स्कैन है। पृष्ठ चित्र रूप में उपलब्ध हैं।</p><h2>पृष्ठ सूची</h2>'+links+'</div>'));
+      put('library/'+b.slug+'/index.html',page(b.title,description,u,heading(b.title,b.author)+'<div class="reader"><p>'+esc(description)+'</p>'+credit+'<p>यह मूल संस्करण का स्कैन है। पृष्ठ चित्र रूप में उपलब्ध हैं।</p>'+sectionList+'<h2>पृष्ठ सूची</h2>'+links+'</div>'));
       chapters.forEach((c,i)=>{
         const cu=u+'chapter-'+c.chapterId+'/';
         const image='/scans/'+b.scanDirectory+'/'+c.scanPage+'.webp';
