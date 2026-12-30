@@ -20,7 +20,7 @@ export function createHybrid(out,root,year){
   const hash=createHash('sha256').update(worker);
   for(const [key,entries] of [...packs].sort(([a],[b])=>a.localeCompare(b)))hash.update(key).update(JSON.stringify(entries));
   raw('_worker.js',worker.replace('__BHAKTI_BUILD_VERSION__',hash.digest('hex').slice(0,20)));
-  raw('_routes.json',JSON.stringify({version:1,include:['/read/*','/library/*'],exclude:['/read/'+year+'/*','/read/'+(year-1)+'/*']}));
+  raw('_routes.json',JSON.stringify({version:1,include:['/read/*','/library/*','/scans/*'],exclude:['/read/'+year+'/*','/read/'+(year-1)+'/*']}));
  }
  return {put,finish,virtual};
 }

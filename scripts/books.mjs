@@ -11,7 +11,21 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
     if (b.format === 'facsimile') {
       if (!/^[a-z0-9-]+$/.test(b.scanDirectory||'')) throw Error('Invalid scan directory');
       const scanRoot=pathModule.join(content,'scans',b.scanDirectory);
-      fsModule.cpSync(scanRoot,pathModule.join(out,'scans',b.scanDirectory),{recursive:true});
+      // Pack scan pages to keep the deployment below the Pages file limit.
+      const scanPacks=new Map();
+      for(const c of chapters){
+        const n=c.scanPage, part=Math.floor((n-1)/25);
+        if(!scanPacks.has(part))scanPacks.set(part,{});
+        const bytes=fsModule.readFileSync(pathModule.join(scanRoot,n+'.webp'));
+        scanPacks.get(part)[n]=bytes.toString('base64');
+      }
+      const packDir=pathModule.join(out,'data','scans',b.scanDirectory);
+      fsModule.mkdirSync(packDir,{recursive:true});
+      for(const [part,entries] of scanPacks){
+        const data=JSON.stringify(entries);
+        if(Buffer.byteLength(data)>20*1024*1024)throw Error('Scan bundle too large');
+        fsModule.writeFileSync(pathModule.join(packDir,'part-'+part+'.json'),data);
+      }
       const scanLink=c=>'<li><a href="'+u+'chapter-'+c.chapterId+'/">'+esc(c.title)+'</a></li>';
       const links=chapters.length>100 ? Array.from({length:Math.ceil(chapters.length/50)},(_,i)=>'<details><summary>स्कैन पृष्ठ '+(i*50+1)+'–'+Math.min((i+1)*50,chapters.length)+'</summary><ol start="'+(i*50+1)+'">'+chapters.slice(i*50,(i+1)*50).map(scanLink).join('')+'</ol></details>').join('') : '<ol>'+chapters.map(scanLink).join('')+'</ol>';
       put('library/'+b.slug+'/index.html',page(b.title,b.author,u,heading(b.title,b.author)+'<div class="reader">'+credit+'<p>यह मूल संस्करण का स्कैन है। पृष्ठ चित्र रूप में उपलब्ध हैं।</p><h2>पृष्ठ सूची</h2>'+links+'</div>'));
