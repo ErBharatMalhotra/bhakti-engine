@@ -26,14 +26,17 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
         if(Buffer.byteLength(data)>20*1024*1024)throw Error('Scan bundle too large');
         fsModule.writeFileSync(pathModule.join(packDir,'part-'+part+'.json'),data);
       }
+      const languageNames={hi:'हिंदी',mr:'मराठी',bn:'बंगाली',kn:'कन्नड़',ta:'तमिल',sa:'संस्कृत',en:'अंग्रेज़ी'};
+      const language=languageNames[b.language]||'मूल भाषा';
+      const description=b.description||b.title+' का '+language+' संस्करण। '+b.author+'। मूल मुद्रित पृष्ठों के '+chapters.length+' स्कैन स्रोत जानकारी सहित पढ़ें।';
       const scanLink=c=>'<li><a href="'+u+'chapter-'+c.chapterId+'/">'+esc(c.title)+'</a></li>';
       const links=chapters.length>100 ? Array.from({length:Math.ceil(chapters.length/50)},(_,i)=>'<details><summary>स्कैन पृष्ठ '+(i*50+1)+'–'+Math.min((i+1)*50,chapters.length)+'</summary><ol start="'+(i*50+1)+'">'+chapters.slice(i*50,(i+1)*50).map(scanLink).join('')+'</ol></details>').join('') : '<ol>'+chapters.map(scanLink).join('')+'</ol>';
-      put('library/'+b.slug+'/index.html',page(b.title,b.author,u,heading(b.title,b.author)+'<div class="reader">'+credit+'<p>यह मूल संस्करण का स्कैन है। पृष्ठ चित्र रूप में उपलब्ध हैं।</p><h2>पृष्ठ सूची</h2>'+links+'</div>'));
+      put('library/'+b.slug+'/index.html',page(b.title,description,u,heading(b.title,b.author)+'<div class="reader"><p>'+esc(description)+'</p>'+credit+'<p>यह मूल संस्करण का स्कैन है। पृष्ठ चित्र रूप में उपलब्ध हैं।</p><h2>पृष्ठ सूची</h2>'+links+'</div>'));
       chapters.forEach((c,i)=>{
         const cu=u+'chapter-'+c.chapterId+'/';
         const image='/scans/'+b.scanDirectory+'/'+c.scanPage+'.webp';
         const body='<article class="reader"><a href="'+u+'">← पुस्तक सूची</a><h1>'+esc(b.title)+' · '+esc(c.title)+'</h1><p><a href="'+image+'">पूरा चित्र खोलें</a></p><img src="'+image+'" alt="'+esc(c.title)+'" style="display:block;width:100%;height:auto" loading="eager"><p>'+(i?'<a href="'+u+'chapter-'+chapters[i-1].chapterId+'/">← पिछला पृष्ठ</a> · ':'')+(i+1<chapters.length?'<a href="'+u+'chapter-'+chapters[i+1].chapterId+'/">अगला पृष्ठ →</a>':'')+'</p>'+credit+'</article>';
-        put('library/'+b.slug+'/chapter-'+c.chapterId+'/index.html',page(b.title+' — '+c.title,b.author,cu,body));
+        put('library/'+b.slug+'/chapter-'+c.chapterId+'/index.html',page(b.title+' — '+c.title,description+' '+c.title,cu,body));
       });
       continue;
     }
