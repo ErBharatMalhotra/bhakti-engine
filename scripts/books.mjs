@@ -64,7 +64,7 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
       chapters.forEach((c,i)=>{
         const cu=u+'chapter-'+c.chapterId+'/';
         const image='/scans/'+b.scanDirectory+'/'+c.scanPage+'.webp';
-        const transcription=ocr[c.scanPage] ? '<details><summary>खोज योग्य स्वचालित पाठ (OCR)</summary><p>यह मशीन से निकाला गया पाठ है। त्रुटियाँ हो सकती हैं। मूल स्कैन से मिलाएँ। <a href="'+esc(b.ocrSourceUrl)+'">OCR स्रोत</a></p><div class="booktext" style="white-space:pre-wrap">'+esc(ocr[c.scanPage])+'</div></details>' : '';
+        const transcription=ocr[c.scanPage] ? '<details><summary>खोज योग्य स्वचालित पाठ (OCR)</summary><p>यह मशीन से निकाला गया पाठ है। त्रुटियाँ हो सकती हैं। मूल स्कैन से मिलाएँ। <a href="'+esc(b.ocrSourceUrl)+'">मूल स्रोत / OCR संदर्भ</a></p><div class="booktext" style="white-space:pre-wrap">'+esc(ocr[c.scanPage])+'</div></details>' : '';
         const body='<article class="reader"><a href="'+u+'">← पुस्तक सूची</a><h1>'+esc(b.title)+' · '+esc(c.title)+'</h1><p><a href="'+image+'">पूरा चित्र खोलें</a></p><img src="'+image+'" alt="'+esc(c.title)+'" style="display:block;width:100%;height:auto" loading="eager">'+transcription+'<p>'+(i?'<a href="'+u+'chapter-'+chapters[i-1].chapterId+'/">← पिछला पृष्ठ</a> · ':'')+(i+1<chapters.length?'<a href="'+u+'chapter-'+chapters[i+1].chapterId+'/">अगला पृष्ठ →</a>':'')+'</p>'+credit+'</article>';
         put('library/'+b.slug+'/chapter-'+c.chapterId+'/index.html',page(b.title+' — '+c.title,description+' '+c.title,cu,body));
       });
