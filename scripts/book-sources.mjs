@@ -12,7 +12,7 @@ export function bookItems(dir, base) {
     loadChapters(b, dir).forEach((c, i) => {
       const summary = c.text.slice(0, 2800).replace(/\s+/g, ' ');
       if (summary.length >= 200) out.push({title: b.title + ' · ' + c.title,
-        url: base + '/library/' + b.slug + '/chapter-' + (i+1) + '/',
+        url: base + '/library/' + b.slug + '/chapter-' + (c.chapterId ?? i+1) + '/',
         summary, bookSource: b.sourceUrl});
     });
   }
