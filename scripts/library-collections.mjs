@@ -1,4 +1,4 @@
-export const languageNames={hi:'हिंदी',mr:'मराठी',bn:'बंगाली',as:'असमिया',kn:'कन्नड़',ta:'तमिल',te:'तेलुगु',gu:'गुजराती',ml:'मलयालम',sa:'संस्कृत',en:'अंग्रेज़ी',und:'अन्य'};
+export const languageNames={hi:'हिंदी',mr:'मराठी',bn:'बंगाली',as:'असमिया',or:'ओड़िया',kn:'कन्नड़',ta:'तमिल',te:'तेलुगु',gu:'गुजराती',ml:'मलयालम',sa:'संस्कृत',en:'अंग्रेज़ी',und:'अन्य'};
 export function languageCollections(books){
  const groups=new Map();
  for(const b of books){
