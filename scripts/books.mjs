@@ -1,3 +1,4 @@
+import {scanRanges} from './scan-ranges.mjs';
 import {loadChapters, mantraBlocks, versePassages} from './book-loader.mjs';
 
 export function renderBooks(books, content, {put, page, heading, esc, out}) {
@@ -46,8 +47,16 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
       const sectionPages=new Set(chapters.map(c=>c.scanPage));
       const sections=(b.scanSections||[]).map(s=>{
         if(typeof s.title!=='string'||!sectionPages.has(s.scanPage))throw Error('Invalid scan section');
-        return '<li><a href="'+u+'chapter-'+s.scanPage+'/">'+esc(s.title)+'</a></li>';
+        return '<li><a href="'+u+(b.sectionPages?'section-':'chapter-')+s.scanPage+'/">'+esc(s.title)+'</a></li>';
       }).join('');
+      if(b.sectionPages){
+        const ranges=scanRanges(b.scanSections||[],chapters.map(c=>c.scanPage));
+        for(const r of ranges){
+          const url=u+'section-'+r.scanPage+'/';
+          const images=r.pages.map(n=>'<figure><a href="'+u+'chapter-'+n+'/"><img loading="lazy" style="width:100%;height:auto" src="/scans/'+b.scanDirectory+'/'+n+'.webp" alt="'+esc(r.title)+' · '+n+'"></a><figcaption><a href="'+u+'chapter-'+n+'/">स्कैन पृष्ठ '+n+'</a></figcaption></figure>').join('');
+          put('library/'+b.slug+'/section-'+r.scanPage+'/index.html',page(r.title+' — '+b.title,b.author,url,'<article class="reader"><a href="'+u+'">← संग्रह</a><h1>'+esc(r.title)+'</h1><p>'+esc(b.title)+' · मूल मुद्रित पृष्ठ '+esc(r.printedPage)+'</p>'+credit+images+'</article>'));
+        }
+      }
       const sectionList=sections?'<h2>'+(b.slug==='aarti-sangrah-1888'?'देवता के अनुसार आरतियाँ':'प्रमुख भाग')+'</h2><ul>'+sections+'</ul>':'';
       const scanLink=c=>'<li><a href="'+u+'chapter-'+c.chapterId+'/">'+esc(c.title)+'</a></li>';
       const links=chapters.length>100 ? Array.from({length:Math.ceil(chapters.length/50)},(_,i)=>'<details><summary>स्कैन पृष्ठ '+(i*50+1)+'–'+Math.min((i+1)*50,chapters.length)+'</summary><ol start="'+(i*50+1)+'">'+chapters.slice(i*50,(i+1)*50).map(scanLink).join('')+'</ol></details>').join('') : '<ol>'+chapters.map(scanLink).join('')+'</ol>';

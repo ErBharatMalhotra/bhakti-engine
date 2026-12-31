@@ -72,7 +72,7 @@ put('library/index.html',page('ग्रंथालय','सत्यापि�
 assertDistinctSources(books);
 renderBooks(books,content,{put,page,heading,esc,out});
 put('assets/search/scan-sections.json',JSON.stringify(books.flatMap(b=>(b.scanSections||[]).map(s=>({
- title:s.title+' · '+b.title,text:b.title+' '+s.title,url:'/library/'+b.slug+'/chapter-'+s.scanPage+'/'
+ title:s.title+' · '+b.title,text:b.title+' '+s.title,url:'/library/'+b.slug+'/'+(b.sectionPages?'section-':'chapter-')+s.scanPage+'/'
 })))));
 
 put('assets/search/ocr-manifests.json',JSON.stringify(books.filter(b=>b.format==='facsimile'&&b.ocrFile).map(b=>b.slug)));
