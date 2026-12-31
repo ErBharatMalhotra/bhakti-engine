@@ -41,7 +41,7 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
         }));
         put('assets/search/ocr-'+b.slug+'.json',JSON.stringify(index));
       }
-      const languageNames={hi:'हिंदी',mr:'मराठी',bn:'बंगाली',kn:'कन्नड़',ta:'तमिल',te:'तेलुगु',gu:'गुजराती',ml:'मलयालम',sa:'संस्कृत',en:'अंग्रेज़ी'};
+      const languageNames={hi:'हिंदी',mr:'मराठी',bn:'बंगाली',as:'असमिया',kn:'कन्नड़',ta:'तमिल',te:'तेलुगु',gu:'गुजराती',ml:'मलयालम',sa:'संस्कृत',en:'अंग्रेज़ी'};
       const language=languageNames[b.language]||'मूल भाषा';
       const description=b.description||b.title+' का '+language+' संस्करण। '+b.author+'। मूल मुद्रित पृष्ठों के '+chapters.length+' स्कैन स्रोत जानकारी सहित पढ़ें।';
       const sectionPages=new Set(chapters.map(c=>c.scanPage));
