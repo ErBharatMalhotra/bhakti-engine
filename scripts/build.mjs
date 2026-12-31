@@ -1,3 +1,4 @@
+import {assertDistinctSources} from './source-identity.mjs';
 import {createHybrid,articleUrl} from './hybrid.mjs';
 import {readArticles} from './content-store.mjs';
 import {loadEnv} from './gemini.mjs';
@@ -60,6 +61,7 @@ for(const a of articles){const url=articleUrl(a);const refs=(a.sources||[]).filt
 const bookList=books.length?'<div class="libraryfilters"><label for="library-query">ग्रंथ खोजें</label><input id="library-query" placeholder="नाम या लेखक"><label for="library-language">भाषा</label><select id="library-language"><option value="">सभी भाषाएँ</option>'+[...new Set(books.map(b=>b.language||'und'))].sort().map(l=>'<option value="'+esc(l)+'">'+esc(({hi:'हिंदी',mr:'मराठी',bn:'बंगाली',kn:'कन्नड़',ta:'तमिल',te:'तेलुगु',gu:'गुजराती',ml:'मलयालम',sa:'संस्कृत',en:'अंग्रेज़ी',und:'अन्य'})[l]||l)+'</option>').join('')+'</select><label for="library-kind">प्रकार</label><select id="library-kind"><option value="">सभी प्रकार</option>'+[...new Set(books.map(b=>b.kind||'ग्रंथ'))].sort().map(k=>'<option value="'+esc(k)+'">'+esc(k)+'</option>').join('')+'</select><p id="library-count" aria-live="polite"></p></div><div class="bookcards">'+books.map(b=>'<a class="bookcard libraryitem" data-language="'+esc(b.language||'und')+'" data-kind="'+esc(b.kind||'ग्रंथ')+'" href="/library/'+b.slug+'/"><span aria-hidden="true">▤</span><div><b>'+esc(b.title)+'</b><small>'+esc(b.author)+' · '+esc(({hi:'हिंदी',mr:'मराठी',bn:'बंगाली',kn:'कन्नड़',ta:'तमिल',te:'तेलुगु',gu:'गुजराती',ml:'मलयालम',sa:'संस्कृत',en:'अंग्रेज़ी'})[b.language]||'अन्य')+'</small></div></a>').join('')+'</div>':'<p class="notice">सत्यापित संस्करण जोड़े जाने पर यहाँ दिखेंगे।</p>';
 put('assets/search/library.json',JSON.stringify(books.map(b=>({title:b.title+' · '+b.author,url:'/library/'+b.slug+'/',text:b.kind||'ग्रंथ'}))));
 put('library/index.html',page('ग्रंथालय','सत्यापित पुस्तक संग्रह','/library/',heading('ग्रंथालय','पुस्तकें और उनके संस्करण')+bookList));
+assertDistinctSources(books);
 renderBooks(books,content,{put,page,heading,esc,out});
 put('assets/search/scan-sections.json',JSON.stringify(books.flatMap(b=>(b.scanSections||[]).map(s=>({
  title:s.title+' · '+b.title,text:b.title+' '+s.title,url:'/library/'+b.slug+'/chapter-'+s.scanPage+'/'
