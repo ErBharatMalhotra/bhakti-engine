@@ -90,7 +90,7 @@ if(libraryQuery){
  function filterLibrary(){
   let n=0;const q=libraryQuery.value.trim().toLowerCase();
   for(const item of items){
-   const visible=(!q||item.textContent.toLowerCase().includes(q))&&(!lang.value||item.dataset.language===lang.value)&&(!kind.value||item.dataset.kind===kind.value);
+   const visible=(!q||(item.textContent+' '+(item.dataset.aliases||'')).toLowerCase().includes(q))&&(!lang.value||item.dataset.language===lang.value)&&(!kind.value||item.dataset.kind===kind.value);
    item.hidden=!visible;if(visible)n++;
   }
   count.textContent=n+' संग्रह उपलब्ध';
