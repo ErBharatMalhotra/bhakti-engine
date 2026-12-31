@@ -1,3 +1,4 @@
+import {languageCollections} from './library-collections.mjs';
 import {assertDistinctSources} from './source-identity.mjs';
 import {createHybrid,articleUrl} from './hybrid.mjs';
 import {readArticles} from './content-store.mjs';
@@ -60,7 +61,14 @@ for(const [k,v] of Object.entries(cats))put('category/'+k+'/index.html',page(v,v
 for(const a of articles){const url=articleUrl(a);const refs=(a.sources||[]).filter(s=>/^https:\/\//.test(s.url||''));put(articleUrl(a).slice(1)+'index.html',page(a.title,a.paragraphs[0],url,'<article class="reader"><a href="/category/'+a.category+'/">← '+cats[a.category]+'</a><h1>'+esc(a.title)+'</h1><div class="readingmeta">'+esc(a.date)+' · '+cats[a.category]+'</div>'+a.paragraphs.map(p=>'<p>'+esc(p)+'</p>').join('')+(refs.length?'<h2>स्रोत</h2>'+refs.map(s=>'<p><a rel="noopener" href="'+esc(s.url)+'">'+esc(s.name||s.url)+'</a></p>').join(''):'')+ '<p><a href="https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(base+url+'?utm_source=facebook&utm_medium=share')+'" rel="noopener noreferrer" target="_blank">Facebook पर साझा करें ↗</a></p><hr><h2>संबंधित लेख</h2>'+grid(articles.filter(b=>b.category===a.category&&b.slug!==a.slug).slice(0,3))+'</article>'))}
 const bookList=books.length?'<div class="libraryfilters"><label for="library-query">ग्रंथ खोजें</label><input id="library-query" placeholder="नाम या लेखक"><label for="library-language">भाषा</label><select id="library-language"><option value="">सभी भाषाएँ</option>'+[...new Set(books.map(b=>b.language||'und'))].sort().map(l=>'<option value="'+esc(l)+'">'+esc(({hi:'हिंदी',mr:'मराठी',bn:'बंगाली',kn:'कन्नड़',ta:'तमिल',te:'तेलुगु',gu:'गुजराती',ml:'मलयालम',sa:'संस्कृत',en:'अंग्रेज़ी',und:'अन्य'})[l]||l)+'</option>').join('')+'</select><label for="library-kind">प्रकार</label><select id="library-kind"><option value="">सभी प्रकार</option>'+[...new Set(books.map(b=>b.kind||'ग्रंथ'))].sort().map(k=>'<option value="'+esc(k)+'">'+esc(k)+'</option>').join('')+'</select><p id="library-count" aria-live="polite"></p></div><div class="bookcards">'+books.map(b=>'<a class="bookcard libraryitem" data-language="'+esc(b.language||'und')+'" data-kind="'+esc(b.kind||'ग्रंथ')+'" href="/library/'+b.slug+'/"><span aria-hidden="true">▤</span><div><b>'+esc(b.title)+'</b><small>'+esc(b.author)+' · '+esc(({hi:'हिंदी',mr:'मराठी',bn:'बंगाली',kn:'कन्नड़',ta:'तमिल',te:'तेलुगु',gu:'गुजराती',ml:'मलयालम',sa:'संस्कृत',en:'अंग्रेज़ी'})[b.language]||'अन्य')+'</small></div></a>').join('')+'</div>':'<p class="notice">सत्यापित संस्करण जोड़े जाने पर यहाँ दिखेंगे।</p>';
 put('assets/search/library.json',JSON.stringify(books.map(b=>({title:b.title+' · '+b.author,url:'/library/'+b.slug+'/',text:b.kind||'ग्रंथ'}))));
-put('library/index.html',page('ग्रंथालय','सत्यापित पुस्तक संग्रह','/library/',heading('ग्रंथालय','पुस्तकें और उनके संस्करण')+bookList));
+const languageGroups=languageCollections(books);
+const languageLinks='<nav aria-label="भाषा के अनुसार ग्रंथ"><ul>'+languageGroups.map(g=>'<li><a href="/library/language/'+g.code+'/">'+esc(g.name)+' · '+g.books.length+'</a></li>').join('')+'</ul></nav>';
+for(const g of languageGroups){
+ const url='/library/language/'+g.code+'/';
+ const list='<ul>'+g.books.map(b=>'<li><a href="/library/'+b.slug+'/">'+esc(b.title)+'</a> · '+esc(b.author)+'</li>').join('')+'</ul>';
+ put('library/language/'+g.code+'/index.html',page(g.name+' ग्रंथालय',g.name+' के '+g.books.length+' संस्करण',url,heading(g.name+' ग्रंथालय')+'<section class="reader"><p><a href="/library/">सभी ग्रंथ</a></p>'+list+'</section>'));
+}
+put('library/index.html',page('ग्रंथालय','सत्यापित पुस्तक संग्रह','/library/',heading('ग्रंथालय','पुस्तकें और उनके संस्करण')+languageLinks+bookList));
 assertDistinctSources(books);
 renderBooks(books,content,{put,page,heading,esc,out});
 put('assets/search/scan-sections.json',JSON.stringify(books.flatMap(b=>(b.scanSections||[]).map(s=>({
