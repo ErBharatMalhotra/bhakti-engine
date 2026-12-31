@@ -48,7 +48,7 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
         if(typeof s.title!=='string'||!sectionPages.has(s.scanPage))throw Error('Invalid scan section');
         return '<li><a href="'+u+'chapter-'+s.scanPage+'/">'+esc(s.title)+'</a></li>';
       }).join('');
-      const sectionList=sections?'<h2>देवता के अनुसार आरतियाँ</h2><ul>'+sections+'</ul>':'';
+      const sectionList=sections?'<h2>'+(b.slug==='aarti-sangrah-1888'?'देवता के अनुसार आरतियाँ':'प्रमुख भाग')+'</h2><ul>'+sections+'</ul>':'';
       const scanLink=c=>'<li><a href="'+u+'chapter-'+c.chapterId+'/">'+esc(c.title)+'</a></li>';
       const links=chapters.length>100 ? Array.from({length:Math.ceil(chapters.length/50)},(_,i)=>'<details><summary>स्कैन पृष्ठ '+(i*50+1)+'–'+Math.min((i+1)*50,chapters.length)+'</summary><ol start="'+(i*50+1)+'">'+chapters.slice(i*50,(i+1)*50).map(scanLink).join('')+'</ol></details>').join('') : '<ol>'+chapters.map(scanLink).join('')+'</ol>';
       put('library/'+b.slug+'/index.html',page(b.title,description,u,heading(b.title,b.author)+'<div class="reader"><p>'+esc(description)+'</p>'+credit+'<p>यह मूल संस्करण का स्कैन है। पृष्ठ चित्र रूप में उपलब्ध हैं।</p>'+sectionList+'<h2>पृष्ठ सूची</h2>'+links+'</div>'));
