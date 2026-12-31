@@ -8,7 +8,8 @@ export function renderBooks(books, content, {put, page, heading, esc, out}) {
     if (!chapters.length) continue;
     const gutenberg = /^https:\/\/(www\.)?gutenberg\.org\//.test(b.sourceUrl || '');
     const notice = gutenberg ? '<p>Project Gutenberg edition · <a href="https://www.gutenberg.org/policy/license.html">License</a>. भारत सहित अपने देश में लागू अधिकारों की जाँच करें।</p>' : '';
-    const credit = '<p>लेखक / अनुवादक · ' + esc(b.author) + '</p><p>' + esc(b.license) + '</p><p><a href="' + esc(/^https:\/\//.test(b.sourceUrl) ? b.sourceUrl : '#') + '">मूल स्रोत और संस्करण</a>'+( /^https:\/\//.test(b.textSourceUrl||'') ? ' · <a href="'+esc(b.textSourceUrl)+'">पाठ संदर्भ</a>' : '')+(/^https:\/\/creativecommons\.org\//.test(b.licenseUrl||'')?' · <a href="'+esc(b.licenseUrl)+'">लाइसेंस</a>':'')+'</p>';
+    const related = /^[a-z0-9-]+$/.test(b.relatedEdition||'') ? '<p><a href="/library/'+esc(b.relatedEdition)+'/">इसी ग्रंथ का संबंधित संस्करण</a></p>' : '';
+    const credit = related + '<p>लेखक / अनुवादक · ' + esc(b.author) + '</p><p>' + esc(b.license) + '</p><p><a href="' + esc(/^https:\/\//.test(b.sourceUrl) ? b.sourceUrl : '#') + '">मूल स्रोत और संस्करण</a>'+( /^https:\/\//.test(b.textSourceUrl||'') ? ' · <a href="'+esc(b.textSourceUrl)+'">पाठ संदर्भ</a>' : '')+(/^https:\/\/creativecommons\.org\//.test(b.licenseUrl||'')?' · <a href="'+esc(b.licenseUrl)+'">लाइसेंस</a>':'')+'</p>';
     if (b.format === 'facsimile') {
       if (!/^[a-z0-9-]+$/.test(b.scanDirectory||'')) throw Error('Invalid scan directory');
       const scanRoot=pathModule.join(content,'scans',b.scanDirectory);
